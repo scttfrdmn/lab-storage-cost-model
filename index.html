@@ -3,7 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lab Storage Cost Model</title>
+<title>Lab Storage Cost Model: S3 costs for research data</title>
+<meta name="description" content="Estimate what a research lab pays to keep data in Amazon S3 (Standard, Intelligent-Tiering, Glacier, Deep Archive) and when recomputing a result costs less than storing it.">
+<meta name="author" content="Scott Friedman">
+<link rel="canonical" href="https://scttfrdmn.github.io/lab-storage-cost-model/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#f1f2ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lab Storage Cost Model">
+<meta property="og:title" content="Lab Storage Cost Model">
+<meta property="og:description" content="Estimate what a research lab pays to keep data in Amazon S3 (Standard, Intelligent-Tiering, Glacier, Deep Archive) and when recomputing a result costs less than storing it.">
+<meta property="og:url" content="https://scttfrdmn.github.io/lab-storage-cost-model/">
+<meta property="og:image" content="https://scttfrdmn.github.io/lab-storage-cost-model/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Lab Storage Cost Model: five-year S3 cost by file size for Standard, Intelligent-Tiering, CargoShip archives and Deep Archive">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lab Storage Cost Model">
+<meta name="twitter:description" content="Estimate what a research lab pays to keep data in Amazon S3 (Standard, Intelligent-Tiering, Glacier, Deep Archive) and when recomputing a result costs less than storing it.">
+<meta name="twitter:image" content="https://scttfrdmn.github.io/lab-storage-cost-model/social-card.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Lab Storage Cost Model","url":"https://scttfrdmn.github.io/lab-storage-cost-model/","description":"Estimate what a research lab pays to keep data in Amazon S3 (Standard, Intelligent-Tiering, Glacier, Deep Archive) and when recomputing a result costs less than storing it.","applicationCategory":"FinanceApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Scott Friedman","url":"https://github.com/scttfrdmn"},"license":"https://www.apache.org/licenses/LICENSE-2.0","image":"https://scttfrdmn.github.io/lab-storage-cost-model/social-card.png","inLanguage":"en","keywords":"Amazon S3 cost, research data storage, Intelligent-Tiering, Glacier Deep Archive, storage cost calculator, recompute or store"}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
@@ -149,6 +171,7 @@ footer{border-top:1px solid var(--rule);padding-top:16px;font-size:13px;color:va
 </style>
 
 <div class="page">
+  <noscript><p class="note">The two calculators need JavaScript. The rates, assumptions and tool notes further down the page are readable without it.</p></noscript>
   <header class="top">
     <h1>Lab Storage Cost Model</h1>
     <p class="lede">What a research lab pays to keep data in Amazon S3 when the bill follows what is actually stored and how it is actually used, and when it costs less to recompute a result than to keep it. Change the inputs to match a lab; every assumption is listed at the end.</p>
