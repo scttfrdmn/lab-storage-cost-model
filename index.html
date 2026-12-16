@@ -153,7 +153,7 @@ footer{border-top:1px solid var(--rule);padding-top:16px;font-size:13px;color:va
     <h1>Lab Storage Cost Model</h1>
     <p class="lede">What a research lab pays to keep data in Amazon S3 when the bill follows what is actually stored and how it is actually used, and when it costs less to recompute a result than to keep it. Change the inputs to match a lab; every assumption is listed at the end.</p>
     <p class="basis">S3 rates from the AWS Price List for US East (N. Virginia), published 15 Oct 2026 · EC2 rates looked up 12 Oct 2026 · 1 TB = 1,024 GB, as S3 bills · egress at $0 under the Global Data Egress Waiver</p>
-    <p class="lede" style="font-size:14px">The point is the order of magnitude and where the money sits, not an exact bill. Enter your account's discounts under Account; the rest of the page is list price.</p>
+    <p class="lede" style="font-size:14px">The point is the order of magnitude and where the money sits, not an exact bill. Enter your account's discounts under Account; the rest of the page is list price. This is an independent project, not affiliated with AWS (<a href="#disclaimer">disclaimer</a>).</p>
     <nav class="jump" aria-label="Sections">
       <a href="#storage">Storage bill over time</a>
       <a href="#recompute">Keep or recompute</a>
@@ -541,6 +541,8 @@ footer{border-top:1px solid var(--rule);padding-top:16px;font-size:13px;color:va
   <footer>
     <span>Sources: <a href="https://aws.amazon.com/s3/pricing/">Amazon S3 pricing</a> (billing rules), <a href="https://instances.vantage.sh/">Vantage EC2 instance pricing</a>, <a href="https://aws.amazon.com/blogs/publicsector/data-egress-waiver-available-for-eligible-researchers-and-institutions/">AWS Global Data Egress Waiver</a>, <a href="https://cargoship.app/">CargoShip documentation</a>, <a href="https://github.com/scttfrdmn/lith">lith</a>, <a href="https://aws.amazon.com/blogs/aws/new-aws-price-list-api/">AWS Price List API</a>.</span>
     <span>An estimate for discussion, not a quote. Check current prices before budgeting.</span>
+    <span id="disclaimer"><strong>Independent project.</strong> This calculator is not affiliated with, endorsed by or sponsored by Amazon Web Services, Inc. or its affiliates. Amazon Web Services, AWS, Amazon S3 and Amazon EC2 are trademarks of Amazon.com, Inc. or its affiliates and are used here only to name the services being priced.</span>
+    <span>Copyright 2026 Scott Friedman. Licensed under the <a href="https://github.com/scttfrdmn/lab-storage-cost-model/blob/main/LICENSE">Apache License, Version 2.0</a>. Provided &ldquo;as is&rdquo;, without warranties or conditions of any kind, and with no representation that any figure is accurate, complete or current. See sections 7 and 8 of the License.</span>
   </footer>
 </div>
 

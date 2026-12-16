@@ -13,4 +13,13 @@ No build step, no dependencies beyond two Google Fonts (it works without them).
   prints the values to paste into the `RATE` object in `index.html`.
 - EC2 rates (the `RES` array) were taken from instances.vantage.sh on 2026-10-12.
 
+## Disclaimer
+
+This is an independent project. It is not affiliated with, endorsed by or sponsored by
+Amazon Web Services, Inc. or its affiliates. AWS, Amazon S3 and Amazon EC2 are trademarks of
+Amazon.com, Inc. or its affiliates. The figures are estimates for discussion, not quotes.
+The software is provided "as is", without warranties or conditions of any kind, and makes no
+representation that any figure is accurate, complete or current; see sections 7 and 8 of the
+[LICENSE](LICENSE).
+
 Copyright 2026 Scott Friedman. Licensed under the Apache License, Version 2.0.

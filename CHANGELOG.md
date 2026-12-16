@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-16
+
+### Added
+- Disclaimer on the page and in the README: an independent project, not affiliated
+  with or endorsed by AWS, provided as is under the Apache License 2.0 with no
+  representation that the figures are accurate, complete or current.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added
@@ -37,6 +44,7 @@ All notable changes to this project are documented here. The format follows
 - `pricing/refresh.py` to pull current S3 rates from the public AWS Price List.
 - Published on GitHub Pages.
 
-[Unreleased]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/scttfrdmn/lab-storage-cost-model/releases/tag/v0.1.0
