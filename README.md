@@ -1,5 +1,7 @@
 # Lab Storage Cost Model
 
+[![Lab Storage Cost Model: five-year S3 cost by file size](social-card.png)](https://scttfrdmn.github.io/lab-storage-cost-model/)
+
 A single-file web page (`index.html`) that models what a research lab pays to keep
 data in Amazon S3, and when recomputing a result costs less than keeping it.
 No build step, no dependencies beyond two Google Fonts (it works without them).
@@ -12,6 +14,10 @@ No build step, no dependencies beyond two Google Fonts (it works without them).
   `pricing/refresh.py` pulls current rates from the public Price List endpoint and
   prints the values to paste into the `RATE` object in `index.html`.
 - EC2 rates (the `RES` array) were taken from instances.vantage.sh on 2026-10-12.
+
+## Citing
+
+GitHub's "Cite this repository" button reads `CITATION.cff`.
 
 ## Disclaimer
 

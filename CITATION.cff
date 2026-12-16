@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this calculator, please cite it as below."
+type: software
+title: "Lab Storage Cost Model"
+abstract: >-
+  A single-file web calculator that models what a research lab pays to keep
+  data in Amazon S3 across storage classes, how much of that cost depends on
+  file size, and when recomputing a result costs less than keeping it.
+  An independent project, not affiliated with Amazon Web Services.
+authors:
+  - family-names: Friedman
+    given-names: Scott
+license: Apache-2.0
+repository-code: "https://github.com/scttfrdmn/lab-storage-cost-model"
+url: "https://scttfrdmn.github.io/lab-storage-cost-model/"
+keywords:
+  - Amazon S3
+  - research data management
+  - storage cost
+  - Intelligent-Tiering
+  - Glacier Deep Archive
+  - cloud cost

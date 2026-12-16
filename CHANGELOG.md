@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Search and sharing metadata: a descriptive title, meta description, canonical
+  URL, Open Graph and Twitter card tags with a 1200×630 social card, JSON-LD
+  (schema.org WebApplication), theme colors, an SVG favicon, an Apple touch icon,
+  a noscript notice and `sitemap.xml`.
+- `CITATION.cff` for GitHub's "Cite this repository".
+
 ## [0.2.1] - 2026-12-16
 
 ### Added
