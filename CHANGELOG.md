@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-16
+
 ### Added
 - Search and sharing metadata: a descriptive title, meta description, canonical
   URL, Open Graph and Twitter card tags with a 1200×630 social card, JSON-LD
@@ -51,7 +53,8 @@ All notable changes to this project are documented here. The format follows
 - `pricing/refresh.py` to pull current S3 rates from the public AWS Price List.
 - Published on GitHub Pages.
 
-[Unreleased]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/scttfrdmn/lab-storage-cost-model/releases/tag/v0.1.0
