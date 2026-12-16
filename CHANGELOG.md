@@ -4,6 +4,26 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Storage bill: a "Glacier Deep Archive, files uploaded as they are" approach. Every
+  file goes straight to Deep Archive, one object per file, with $0.05 per 1,000
+  uploads, 8 KB (Standard) plus 32 KB (Deep Archive) of overhead per object, and
+  every read billed as a standard restore ($0.02 per GB plus $0.10 per 1,000
+  requests). Derived data is billed to the 180-day minimum. Also added to the
+  "Where the bytes sit" view.
+- Storage bill: "Total at each file size" chart and table. They rerun the model at
+  every option of the file-size input, with all other inputs unchanged, and
+  highlight the selected size; picking a size on the chart sets the input.
+
+### Changed
+- CargoShip path: derived archives deleted less than 180 days after the lifecycle
+  moves them to Deep Archive are now billed to the minimum.
+- Campus-rate series moved to the fifth chart color, so Deep Archive keeps the
+  same color in both models.
+- Byte amounts under 1 TB are shown in GB.
+
 ## [0.1.0] - 2026-12-15
 
 ### Added

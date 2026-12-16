@@ -13,7 +13,7 @@
 :root{
   --bg:#f1f2ef; --panel:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#6f6e69; --rule:#d9d9d3;
   --accent:#1c5cab; --accent-soft:#e3edf9; --on-accent:#ffffff;
-  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --ref:#8a8983;
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#ee7fac; --ref:#8a8983;
   --t1:#1c5cab; --t2:#5598e7; --t3:#b7d3f6;
   --font-display:"IBM Plex Sans Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
   --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -23,14 +23,14 @@
   :root:not([data-theme="light"]){
     --bg:#121211; --panel:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#9a998f; --rule:#34342f;
     --accent:#6da7ec; --accent-soft:#1d2a3b; --on-accent:#0b0b0b;
-    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --ref:#8a8983;
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#e24d8b; --ref:#8a8983;
     --t1:#86b6ef; --t2:#3987e5; --t3:#184f95; color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#121211; --panel:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#9a998f; --rule:#34342f;
   --accent:#6da7ec; --accent-soft:#1d2a3b; --on-accent:#0b0b0b;
-  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --ref:#8a8983;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#e24d8b; --ref:#8a8983;
   --t1:#86b6ef; --t2:#3987e5; --t3:#184f95; color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -73,6 +73,8 @@ input[type=number]{font-family:var(--font-data)}
 .seg input:checked + label{background:var(--accent);color:var(--on-accent);font-weight:500}
 .seg input:focus-visible + label{outline:2px solid var(--accent);outline-offset:-2px}
 .seg.small{max-width:360px}
+.seg.three{grid-template-columns:repeat(3,auto)}
+.seg.three label{padding-inline:10px;min-width:0}
 details.adv{border-top:1px solid var(--rule);padding-top:10px}
 details.adv summary{cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);list-style:none;display:flex;justify-content:space-between}
 details.adv summary::-webkit-details-marker{display:none}
@@ -121,6 +123,7 @@ th,td{padding:7px 10px;border-bottom:1px solid var(--rule);text-align:left;verti
 th{font-weight:600;font-size:12px;color:var(--ink2);vertical-align:bottom}
 th:first-child,td:first-child{min-width:12.5em}
 td.r,th.r{text-align:right}
+th.cur,td.cur{background:var(--accent-soft);color:var(--ink)}
 td.r{font-family:var(--font-data);font-variant-numeric:tabular-nums;white-space:nowrap}
 tr:last-child td{border-bottom:0}
 .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;background:var(--ref)}
@@ -304,6 +307,13 @@ footer{border-top:1px solid var(--rule);padding-top:16px;font-size:13px;color:va
           <p class="cap" id="lab-ceiling"></p>
         </div>
         <div class="block">
+          <h3 id="fs-title">Total at each file size</h3>
+          <div class="legend" id="fs-legend"></div>
+          <div class="chart" id="fs-chart"></div>
+          <p class="cap" id="fs-cap"></p>
+          <div class="scroll"><table id="fs-table"></table></div>
+        </div>
+        <div class="block">
           <h3>Monthly bill as the data accumulates</h3>
           <div class="legend" id="lab-legend"></div>
           <div class="chart" id="lab-chart"></div>
@@ -313,9 +323,10 @@ footer{border-top:1px solid var(--rule);padding-top:16px;font-size:13px;color:va
           <div class="head">
             <h3>Where the bytes sit</h3>
             <div class="segs">
-              <div class="seg small" role="radiogroup" aria-label="Approach shown">
+              <div class="seg small three" role="radiogroup" aria-label="Approach shown">
                 <input type="radio" name="tierview" id="tv-it" value="it" checked><label for="tv-it">Intelligent-Tiering</label>
                 <input type="radio" name="tierview" id="tv-cs" value="cs"><label for="tv-cs">CargoShip archives</label>
+                <input type="radio" name="tierview" id="tv-da" value="da"><label for="tv-da">Deep Archive</label>
               </div>
               <div class="seg small" role="radiogroup" aria-label="Measure shown">
                 <input type="radio" name="tiermeasure" id="tm-tb" value="tb" checked><label for="tm-tb">Bytes</label>
@@ -452,10 +463,12 @@ footer{border-top:1px solid var(--rule);padding-top:16px;font-size:13px;color:va
           <li>Reading a cold Intelligent-Tiering object returns it to Frequent Access for 30 days and Infrequent Access for 60. That costs about $0.036 per GB read and carries no retrieval fee.</li>
           <li>Objects under 128 KB in Intelligent-Tiering are billed at the Standard rate with no monitoring fee.</li>
           <li>Read-backs apply to data older than 90 days, spread evenly through the year. From Glacier Instant Retrieval they cost $0.03 per GB of stored bytes read; from Deep Archive $0.02 per GB at the standard restore tier, ignoring the temporary restored copy.</li>
-          <li>Derived data expires at the same age under every billed approach. The expiry slider starts at 3 months because Glacier Instant Retrieval bills a 90-day minimum. Deep Archive early-deletion charges are not modeled.</li>
+          <li>Derived data expires at the same age under every billed approach. The expiry slider starts at 3 months because Glacier Instant Retrieval bills a 90-day minimum. Intelligent-Tiering has no minimum. Derived data deleted less than 180 days after it reaches Deep Archive is billed for the rest of the 180 days.</li>
           <li>Moving archives to Deep Archive adds 40 KB of metadata and one transition request per chunk, both negligible at 200 MB chunks and left out.</li>
           <li>Upload requests: $0.005 per 1,000 for Standard and Intelligent-Tiering, $0.02 per 1,000 for Glacier Instant Retrieval. GET requests ($0.0004 per 1,000) are left out; for the working-set case they add about $0.04 per TB read at 100 MB files.</li>
           <li>Working set reads: a share of all stored data read in full N times a year by compute, in place. Standard bills nothing. Intelligent-Tiering re-warms each read object for 90 days (about $0.036 per GB per read), capped at the cost of keeping it in Frequent Access all year. The archive path bills $0.03 per GB of Glacier Instant Retrieval bytes read; data already in Deep Archive is treated as outside the working set.</li>
+          <li>Glacier Deep Archive, files uploaded as they are: every file is written straight to Deep Archive at $0.05 per 1,000 uploads, one object per file, uncompressed and with its duplicates. Each object adds 32 KB at the Deep Archive rate and 8 KB at the Standard rate. Nothing can be read in place: read-backs of data older than 90 days and every working-set read are billed as standard restores, $0.02 per GB plus $0.10 per 1,000 objects, and each takes up to 12 hours. The temporary restored copy is left out.</li>
+          <li>The file-size comparison reruns the storage model at each option of the file-size input with every other input unchanged. Only the object count changes, so the CargoShip archives, which hold 200 MB chunks whatever the file size, stay flat.</li>
           <li>Duplicates and versions add bytes to the loose-file paths only; packed archives are assumed deduplicated.</li>
           <li>The second-copy option adds Deep Archive storage for the non-derived share under every approach, plus one inter-Region transfer at $0.02 per GB. Replication PUT requests are left out.</li>
           <li>Discounts: the EDP and private-pricing percentages are applied to every S3 line in sequence. The enterprise-account option bills Standard and the Frequent tier at the top volume tier from the first byte, because S3 volume tiers are computed across the payer account.</li>
@@ -540,7 +553,10 @@ var GB=1024;
 var RATES_ASOF="2026-10-15";
 var RATE={std:0.023,stdTiers:[[0,0.023],[51200,0.022],[512000,0.021]],ia:0.0125,aia:0.004,gir:0.004,da:0.00099,gfr:0.0036,zia:0.01,xz:0.11,
   girRet:0.03,daRet:0.02,daRetBulk:0.0025,gfrRet:0.01,iaRet:0.01,mon:0.0000025,putStd:0.000005,getStd:0.0000004,putGir:0.00002,toDa:0.00005,
-  xfer:0.02,chunkMB:200};
+  xfer:0.02,chunkMB:200,
+  /* Not in the AmazonS3 Price List offer for us-east-1; from the Amazon S3 pricing page (billing rules):
+     Deep Archive standard restore requests, and the per-object archive overhead (8 KB at Standard, 32 KB at Deep Archive). */
+  daReq:0.0001,ovStdKB:8,ovDaKB:32,daMinM:6};
 var REWARM=(RATE.std-RATE.aia)+2*(RATE.ia-RATE.aia);
 var ENTERPRISE=false;
 function stdCost(gb){ /* Standard volume tiers; an enterprise payer account above 500 TB is already in the top tier */
@@ -579,7 +595,7 @@ function axisMoney(v){
   return "$"+v.toPrecision(1);
 }
 function num(v,d){return v.toLocaleString("en-US",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});}
-function tb(v){return num(v,v<10?1:0)+" TB";}
+function tb(v){if(v>0&&v<1){var g=v*GB;return num(g,g<10?1:0)+" GB";}return num(v,v<10?1:0)+" TB";}
 function dur(m){
   if(!isFinite(m)||m>600) return "50+ years";
   if(m<1) return Math.max(1,Math.round(m*30))+" days";
@@ -618,7 +634,8 @@ function drawChart(host,cfg){
     y=function(v){return m.t+ih-v/top*ih;};
     for(i=0;i*st<=top+1e-9;i++) ticks.push(i*st);
   }
-  var x=function(j){return m.l+(n<=1?0:j/(n-1)*iw);};
+  var ins=cfg.inset||0, x=function(j){return m.l+(n<=1?0:(ins+(1-2*ins)*j/(n-1))*iw);};
+  var idx=function(px){return Math.max(0,Math.min(n-1,Math.round(((px-m.l)/iw-ins)/(1-2*ins)*(n-1))));};
   var f=function(v){return v.toFixed(1);};
   var s='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="'+esc(cfg.label)+'">';
   ticks.forEach(function(t){
@@ -628,9 +645,10 @@ function drawChart(host,cfg){
   var gap=cfg.xticks.length>1?(x(cfg.xticks[1].i)-x(cfg.xticks[0].i)):99, skip=Math.max(1,Math.ceil(24/gap));
   cfg.xticks.forEach(function(t,j){
     if((cfg.xticks.length-1-j)%skip) return;
-    s+='<text x="'+f(x(t.i))+'" y="'+(H-m.b+16)+'" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="var(--font-data)">'+t.label+'</text>';
+    s+='<text x="'+f(x(t.i))+'" y="'+(H-m.b+16)+'" text-anchor="middle" font-size="11" fill="var('+(t.em?'--ink)" font-weight="600':'--muted)')+'" font-family="var(--font-data)">'+t.label+'</text>';
   });
   s+='<text x="'+f(m.l+iw/2)+'" y="'+(H-4)+'" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="var(--font-body)">'+esc(cfg.xlabel)+'</text>';
+  if(cfg.mark!=null&&n>1){var bw=(1-2*ins)*iw/(n-1)*0.6;s+='<rect x="'+f(x(cfg.mark)-bw/2)+'" y="'+m.t+'" width="'+f(bw)+'" height="'+ih+'" rx="4" fill="var(--accent-soft)"/>';}
   if(stack){
     var base=[]; for(k=0;k<n;k++) base.push(0);
     cfg.series.forEach(function(se){
@@ -647,6 +665,7 @@ function drawChart(host,cfg){
       se.values.forEach(function(v,j){d+=(j?"L":"M")+f(x(j))+" "+f(y(v));});
       if(se.area) s+='<path d="'+d+'L'+f(x(se.values.length-1))+' '+f(y(0))+'L'+f(x(0))+' '+f(y(0))+'Z" fill="'+se.color+'" fill-opacity="0.16" stroke="none"/>';
       s+='<path d="'+d+'" fill="none" stroke="'+se.color+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"'+(se.dash?' stroke-dasharray="6 5"':'')+'/>';
+      if(cfg.dots&&!se.dash) se.values.forEach(function(v,j){s+='<circle cx="'+f(x(j))+'" cy="'+f(y(v))+'" r="4" fill="'+se.color+'" stroke="var(--panel)" stroke-width="2"/>';});
     });
   }
   s+='<line class="cross" x1="0" x2="0" y1="'+m.t+'" y2="'+(m.t+ih)+'" stroke="var(--ink2)" stroke-width="1" visibility="hidden"/>';
@@ -655,7 +674,7 @@ function drawChart(host,cfg){
   var svg=host.querySelector("svg"), cross=host.querySelector(".cross"), tip=host.querySelector(".tip");
   function move(ev){
     var r=svg.getBoundingClientRect(), px=(ev.clientX-r.left)*(W/r.width);
-    var j=Math.round((px-m.l)/iw*(n-1)); j=Math.max(0,Math.min(n-1,j));
+    var j=idx(px);
     cross.setAttribute("x1",x(j)); cross.setAttribute("x2",x(j)); cross.setAttribute("visibility","visible");
     var h="<b>"+esc(cfg.tipTitle(j))+"</b>";
     var list=stack?cfg.series.slice().reverse():cfg.series;
@@ -671,6 +690,7 @@ function drawChart(host,cfg){
   }
   function out(){cross.setAttribute("visibility","hidden");tip.hidden=true;}
   svg.addEventListener("pointermove",move); svg.addEventListener("pointerdown",move); svg.addEventListener("pointerleave",out);
+  if(cfg.onPick){svg.style.cursor="pointer";svg.addEventListener("click",function(ev){var r=svg.getBoundingClientRect();cfg.onPick(idx((ev.clientX-r.left)*(W/r.width)));});}
 }
 function legend(el,series,boxes){
   var list=boxes?series.slice().reverse():series;
@@ -688,7 +708,8 @@ function simLab(p){
   ENTERPRISE=p.enterprise;
   var S=p.daYears>0?p.daYears*12:Infinity, E=p.expire, cs=1/p.ratio, chunkPerGB=1024/RATE.chunkMB;
   function mk(){return {storage:0,monitoring:0,reread:0,put:0,total:0,tail:0,monthly:[]};}
-  var o={naive:mk(),std:mk(),it:mk(),cs:mk(),campus:mk()};
+  var o={naive:mk(),std:mk(),it:mk(),cs:mk(),da:mk(),campus:mk()};
+  var daObjGB=objPerGB*dupf, daResPerGB=RATE.daRet+objPerGB*RATE.daReq; /* loose files straight to Deep Archive: one object per file, duplicates kept */
   var cohorts=[], m, c, a;
   if(p.backlog>0){
     var bg=p.backlog*GB;
@@ -696,20 +717,27 @@ function simLab(p){
     if(p.cold<1) cohorts.push({gb:bg*(1-p.cold),m0:1,cold:false,derived:false});
   }
   var peak=p.backlog*GB, yy; for(yy=0;yy<p.years;yy++) peak+=p.tbYr*GB*Math.pow(1+p.growth,yy);
-  o.itTiers=[];o.csTiers=[];o.itCost=[];o.csCost=[];o.stored=[];
+  o.itTiers=[];o.csTiers=[];o.daTiers=[];o.itCost=[];o.csCost=[];o.daCost=[];o.stored=[];
   for(m=1;m<=M;m++){
     if(m<=N){
       var add=add0*Math.pow(1+p.growth,Math.floor((m-1)/12));
       if(p.derived<1) cohorts.push({gb:add*(1-p.derived),m0:m,cold:false,derived:false});
       if(p.derived>0) cohorts.push({gb:add*p.derived,m0:m,cold:false,derived:true});
     }
-    var stored=0, fa=0, ia=0, aia=0, gir=0, girOld=0, da=0, putStd=0, putCs=0, raw=0, newRaw=0;
+    var stored=0, fa=0, ia=0, aia=0, gir=0, girOld=0, da=0, putStd=0, putCs=0, putDa=0, raw=0, newRaw=0, csEarly=0, daEarly=0;
     for(c=0;c<cohorts.length;c++){
       var k=cohorts[c]; a=m-k.m0;
-      if(k.derived&&a>=E) continue;
+      if(k.derived&&a>=E){
+        /* deleted this month: Deep Archive bills the rest of its 180-day minimum */
+        if(a===E){
+          if(E<RATE.daMinM) daEarly+=k.gb*dupf*(RATE.daMinM-E);
+          if(E>S&&E-S<RATE.daMinM) csEarly+=k.gb*cs*(RATE.daMinM-(E-S));
+        }
+        continue;
+      }
       stored+=k.gb;
       if(!k.derived){raw+=k.gb; if(a===0) newRaw+=k.gb;}
-      if(a===0){putStd+=k.gb*objPerGB*RATE.putStd; putCs+=k.gb*cs*chunkPerGB*RATE.putGir;}
+      if(a===0){putStd+=k.gb*objPerGB*RATE.putStd; putCs+=k.gb*cs*chunkPerGB*RATE.putGir; putDa+=k.gb*objPerGB*RATE.toDa;}
       if(a===0) fa+=k.gb; else if(a<3) ia+=k.gb; else aia+=k.gb;
       var sb=k.gb*cs;
       if(k.cold||a>=S) da+=sb; else {gir+=sb; if(a>=3) girOld+=sb;}
@@ -720,9 +748,11 @@ function simLab(p){
     var its=tiny?std:(stdCost(fa*dupf)+ia*dupf*RATE.ia+aia*dupf*RATE.aia);
     var mon=tiny?0:stored*dupf*objPerGB*RATE.mon, ire=tiny?0:aia*dupf*rr*REWARM;
     if(!tiny) ire+=stored*p.ws*itWsPerGB;
-    var cst=gir*RATE.gir+da*RATE.da, cre=girOld*rr*RATE.girRet+da*rr*RATE.daRet+gir*wsr*RATE.girRet;
-    if(p.replica){var rc=raw*cs*RATE.da+newRaw*cs*RATE.xfer; cst+=rc; std+=raw*RATE.da+newRaw*RATE.xfer; its+=raw*RATE.da+newRaw*RATE.xfer; naive+=raw*RATE.da;}
-    naive*=disc; std*=disc; its*=disc; mon*=disc; ire*=disc; cst*=disc; cre*=disc;
+    var cst=gir*RATE.gir+da*RATE.da+csEarly*RATE.da, cre=girOld*rr*RATE.girRet+da*rr*RATE.daRet+gir*wsr*RATE.girRet;
+    var daObjs=stored*daObjGB, daGB=stored*dupf+daObjs*RATE.ovDaKB/1048576, daStdGB=daObjs*RATE.ovStdKB/1048576;
+    var dst=daGB*RATE.da+stdCost(daStdGB)+daEarly*RATE.da, dre=(aia*dupf*rr+stored*wsr)*daResPerGB;
+    if(p.replica){var rc=raw*cs*RATE.da+newRaw*cs*RATE.xfer; cst+=rc; std+=raw*RATE.da+newRaw*RATE.xfer; its+=raw*RATE.da+newRaw*RATE.xfer; dst+=raw*RATE.da+newRaw*RATE.xfer; naive+=raw*RATE.da;}
+    naive*=disc; std*=disc; its*=disc; mon*=disc; ire*=disc; cst*=disc; cre*=disc; dst*=disc; dre*=disc;
     var camp=stored/GB*p.campus/12;
     var tail=m>N;
     function acc(v,st,mo,re,pu){var t=st+mo+re+pu;v.storage+=st;v.monitoring+=mo;v.reread+=re;v.put+=pu;v.total+=t;if(tail)v.tail+=t;v.monthly.push(t);}
@@ -730,11 +760,14 @@ function simLab(p){
     acc(o.std,std,0,0,putStd*disc);
     acc(o.it,its,mon,ire,putStd*disc);
     acc(o.cs,cst,0,cre,putCs*disc);
+    acc(o.da,dst,0,dre,putDa*disc);
     acc(o.campus,camp,0,0,0);
     o.itTiers.push(tiny?[stored/GB,0,0]:[fa/GB,ia/GB,aia/GB]);
     o.csTiers.push([gir/GB,da/GB]);
+    o.daTiers.push([daGB/GB,daStdGB/GB]);
     o.itCost.push(tiny?[std,0,0]:[stdCost(fa),ia*RATE.ia,aia*RATE.aia]);
     o.csCost.push([gir*RATE.gir,da*RATE.da]);
+    o.daCost.push([daGB*RATE.da,stdCost(daStdGB)]);
     o.stored.push(stored/GB);
   }
   o.peakTB=peak/GB; o.tiny=tiny; o.N=N; o.M=M;
@@ -745,7 +778,8 @@ var LAB=[
  {k:"std",name:"S3 Standard, billed on what is stored",short:"Standard",color:"var(--s1)"},
  {k:"it",name:"Intelligent-Tiering, files uploaded as they are",short:"Intelligent-Tiering",color:"var(--s2)"},
  {k:"cs",name:"CargoShip archives in Glacier Instant Retrieval",short:"CargoShip archives",color:"var(--s3)"},
- {k:"campus",name:"Campus storage rate on the stored volume",short:"Campus rate",color:"var(--s4)"}
+ {k:"da",name:"Glacier Deep Archive, files uploaded as they are",short:"Deep Archive",color:"var(--s4)"},
+ {k:"campus",name:"Campus storage rate on the stored volume",short:"Campus rate",color:"var(--s5)"}
 ];
 var LABKEYS=["backlog","cold","tbYr","years","objKB","ratio","reread","derived","expire","daYears","hold","campus","ws","wsReads","edp","ppa","growth","dup"];
 var LABCHECKS=["enterprise","replica"];
@@ -759,7 +793,7 @@ var LABEX={
  pb:[1000,90,50,5,102400,1,5,0,12,2,5,0],
  ws:[0,80,20,5,102400,1,5,0,12,0,0,0,30,12]
 };
-var labCfg=null, tierCfgs=null;
+var labCfg=null, tierCfgs=null, fsCfg=null;
 function readLab(){
   return {backlog:+$("backlog").value,cold:+$("cold").value/100,tbYr:+$("tbYr").value,years:+$("years").value,objKB:+$("objKB").value,
     ratio:+$("ratio").value,reread:+$("reread").value/100,derived:+$("derived").value/100,expire:+$("expire").value,
@@ -791,11 +825,12 @@ function renderLab(){
   s+=(p.backlog>0?"Starting with <strong>"+tb(p.backlog)+"</strong> and adding ":"Adding ")+tb(p.tbYr)+" a year"+(p.growth>0?" (growing "+Math.round(p.growth*100)+"% a year)":"")+", the lab holds <strong>"+tb(o.peakTB)+"</strong> after "+yrs(p.years);
   if(p.derived>0) s+=" before derived data expires";
   if(p.hold>0) s+=", then keeps it for "+yrs(p.hold)+" more";
-  s+=". Final size at the Standard list price for the whole "+yrs(H)+" comes to <strong>"+money(nv)+"</strong>. Billed month by month on what is stored, the same data costs <strong>"+money(o.it.total)+"</strong> in Intelligent-Tiering ("+pct(o.it.total)+" of that estimate) and <strong>"+money(o.cs.total)+"</strong> as CargoShip archives ("+pct(o.cs.total)+").";
+  s+=". Final size at the Standard list price for the whole "+yrs(H)+" comes to <strong>"+money(nv)+"</strong>. Billed month by month on what is stored, the same data costs <strong>"+money(o.it.total)+"</strong> in Intelligent-Tiering ("+pct(o.it.total)+" of that estimate), <strong>"+money(o.cs.total)+"</strong> as CargoShip archives ("+pct(o.cs.total)+") and <strong>"+money(o.da.total)+"</strong> with every file sent straight to Deep Archive ("+pct(o.da.total)+").";
   $("lab-summary").innerHTML=s;
   var note=$("lab-note");
-  if(o.tiny){note.hidden=false;note.textContent="At this file size Intelligent-Tiering never moves the data to a cheaper tier, so it bills the same as Standard. Packing the files into larger archives is what makes them eligible for a colder class.";}
-  else if(p.objKB<=1024){note.hidden=false;note.textContent="At this file size the per-object monitoring fee is a visible share of the Intelligent-Tiering bill. Packed archives have about "+num(RATE.chunkMB*1024/p.objKB)+" times fewer objects.";}
+  var daNote=" Sent straight to Deep Archive, every file is also a $0.05-per-1,000 upload and keeps "+RATE.ovStdKB+" KB at the Standard rate, and the uploads alone are "+Math.round(o.da.put/Math.max(o.da.total,1e-9)*100)+"% of that bill.";
+  if(o.tiny){note.hidden=false;note.textContent="At this file size Intelligent-Tiering never moves the data to a cheaper tier, so it bills the same as Standard. Packing the files into larger archives is what makes them eligible for a colder class."+daNote;}
+  else if(p.objKB<=1024){note.hidden=false;note.textContent="At this file size the per-object monitoring fee is a visible share of the Intelligent-Tiering bill. Packed archives have about "+num(RATE.chunkMB*1024/p.objKB)+" times fewer objects."+daNote;}
   else{note.hidden=true;}
   $("lab-bars-title").textContent="Total over "+yrs(H)+(p.hold>0?" ("+yrs(p.years)+" active, "+yrs(p.hold)+" held)":"");
   var rows=LAB.filter(function(L){return L.k!=="campus"||p.campus>0;});
@@ -806,7 +841,7 @@ function renderLab(){
     if(p.hold>0&&L.k!=="naive") sub+=" · "+money(v.tail)+" of it in the "+yrs(p.hold)+" held";
     return '<div class="bar-row"><span class="name">'+esc(L.name)+'</span><span class="amt">'+money(v.total)+'</span><div class="track"><div class="fill" style="width:'+Math.max(0.3,v.total/maxv*100).toFixed(2)+'%;background:'+L.color+'"></div></div><span class="sub">'+sub+'</span></div>';
   }).join("");
-  $("lab-ceiling").textContent="Ceiling: if every byte older than 90 days were restored every month, Intelligent-Tiering would cost "+money(oc.it.total)+" and the CargoShip archives "+money(oc.cs.total)+". Intelligent-Tiering cannot exceed Standard plus its monitoring fee; the archive path can, because every byte read from Glacier Instant Retrieval is billed."+(p.edp+p.ppa>0?" Figures include the "+Math.round((1-(1-p.edp)*(1-p.ppa))*100)+"% account discount.":"");
+  $("lab-ceiling").textContent="Ceiling: if every byte older than 90 days were restored every month, Intelligent-Tiering would cost "+money(oc.it.total)+", the CargoShip archives "+money(oc.cs.total)+" and Deep Archive "+money(oc.da.total)+". Intelligent-Tiering cannot exceed Standard plus its monitoring fee; the archive paths can, because every byte read from Glacier Instant Retrieval or restored from Deep Archive is billed."+(p.edp+p.ppa>0?" Figures include the "+Math.round((1-(1-p.edp)*(1-p.ppa))*100)+"% account discount.":"");
   var xt=[],y; for(y=1;y<=H;y++) xt.push({i:y*12-1,label:String(y)});
   var series=rows.map(function(L){return {name:L.short,color:L.color,dash:!!L.dash,values:o[L.k].monthly};});
   labCfg={n:o.M,series:series,xticks:xt,xlabel:"End of year",label:"Monthly storage bill over time for each approach",tipTitle:function(j){return "Month "+(j+1);}};
@@ -817,7 +852,9 @@ function renderLab(){
         {name:"Infrequent Access",rate:"$0.0125/GB-mo",color:"var(--t2)",tb:o.itTiers.map(function(t){return t[1];}),cost:o.itCost.map(function(t){return t[1];})},
         {name:"Archive Instant Access",rate:"$0.004/GB-mo",color:"var(--t3)",tb:o.itTiers.map(function(t){return t[2];}),cost:o.itCost.map(function(t){return t[2];})}],
     cs:[{name:"Glacier Instant Retrieval",rate:"$0.004/GB-mo",color:"var(--t2)",tb:o.csTiers.map(function(t){return t[0];}),cost:o.csCost.map(function(t){return t[0];})},
-        {name:"Glacier Deep Archive",rate:"$0.00099/GB-mo",color:"var(--t3)",tb:o.csTiers.map(function(t){return t[1];}),cost:o.csCost.map(function(t){return t[1];})}]
+        {name:"Glacier Deep Archive",rate:"$0.00099/GB-mo",color:"var(--t3)",tb:o.csTiers.map(function(t){return t[1];}),cost:o.csCost.map(function(t){return t[1];})}],
+    da:[{name:"Glacier Deep Archive",rate:"$0.00099/GB-mo",color:"var(--t3)",tb:o.daTiers.map(function(t){return t[0];}),cost:o.daCost.map(function(t){return t[0];})},
+        {name:"Standard, "+RATE.ovStdKB+" KB per object",rate:"$0.023/GB-mo",color:"var(--t1)",tb:o.daTiers.map(function(t){return t[1];}),cost:o.daCost.map(function(t){return t[1];})}]
   };
   renderTier();
   var cols=['<th>Approach</th><th class="r">Storage</th><th class="r">Monitoring</th><th class="r">Reads and restores</th><th class="r">Uploads</th>'+(p.hold>0?'<th class="r">Of which held</th>':'')+'<th class="r">Total</th>'];
@@ -826,26 +863,61 @@ function renderLab(){
     return '<tr><td><span class="sw" style="background:'+L.color+'"></span>'+esc(L.short)+'</td><td class="r">'+money(v.storage)+'</td><td class="r">'+money(v.monitoring)+'</td><td class="r">'+money(v.reread)+'</td><td class="r">'+money(v.put)+'</td>'+(p.hold>0?'<td class="r">'+money(v.tail)+'</td>':'')+'<td class="r"><b>'+money(v.total)+'</b></td></tr>';
   }).join("");
   $("lab-table").innerHTML='<thead><tr>'+cols+'</tr></thead><tbody>'+trs+'</tbody>';
+  renderFs(p,rows,H);
+}
+/* the same inputs re-run at every option of the file-size selector */
+function renderFs(p,rows,H){
+  var sizes=Array.prototype.map.call($("objKB").options,function(op){return {kb:+op.value,label:op.textContent.split(" (")[0]};});
+  var runs=sizes.map(function(sz){return simLab(Object.assign({},p,{objKB:sz.kb}));});
+  var cur=-1; sizes.forEach(function(sz,i){if(sz.kb===p.objKB) cur=i;});
+  $("fs-title").textContent="Total over "+yrs(H)+" at each file size";
+  var series=rows.map(function(L){return {name:L.short,color:L.color,dash:!!L.dash,values:runs.map(function(o){return o[L.k].total;})};});
+  fsCfg={n:sizes.length,h:260,log:true,inset:0.07,dots:true,mark:cur<0?null:cur,series:series,
+    xticks:sizes.map(function(sz,i){return {i:i,label:sz.label,em:i===cur};}),xlabel:"Typical file size",
+    label:"Total cost over "+yrs(H)+" at each file size, by approach",
+    tipTitle:function(j){return sizes[j].label+" files"+(j===cur?" (selected)":"");},
+    onPick:function(j){if(j===cur) return; $("objKB").value=String(sizes[j].kb); markCustom(); renderLab();}};
+  legend($("fs-legend"),series);
+  drawChart($("fs-chart"),fsCfg);
+  var list=function(a){return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];};
+  var under=function(k){var w=[];runs.forEach(function(o,i){if(o[k].total<o.cs.total) w.push(sizes[i].label);});return w;};
+  var x0=function(k){var r=runs[0][k].total/runs[0].cs.total;return r>=10?Math.round(r)+"×":r.toFixed(1)+"×";};
+  var c="CargoShip packs files into "+RATE.chunkMB+" MB archives, so its cost does not change with file size. Loose files pay per object: Intelligent-Tiering a monthly monitoring fee and no tiering at all under 128 KB; Deep Archive $0.05 per 1,000 uploads, 40 KB of metadata per file and $0.10 per 1,000 files restored. ";
+  c+="At "+sizes[0].label+", Intelligent-Tiering costs "+x0("it")+" and loose files in Deep Archive "+x0("da")+" as much as the archives. ";
+  var wi=under("it"), wd=under("da");
+  c+=wi.length?"Intelligent-Tiering costs less than the archives at "+list(wi)+". ":"Intelligent-Tiering costs more than the archives at every size. ";
+  c+=wd.length?"Loose files in Deep Archive cost less at "+list(wd)+", but every read waits up to 12 hours; the archives stay readable in milliseconds until a lifecycle rule moves them. ":"Loose files in Deep Archive cost more than the archives at every size. ";
+  c+="Log scale. Pick a size on the chart, or with the file-size input, to update the rest of the page.";
+  $("fs-cap").textContent=c;
+  var th='<th>Approach</th>'+sizes.map(function(sz,i){return '<th class="r'+(i===cur?' cur':'')+'">'+esc(sz.label)+'</th>';}).join("");
+  var tr=rows.filter(function(L){return L.k!=="naive";}).map(function(L){
+    return '<tr><td><span class="sw" style="background:'+L.color+'"></span>'+esc(L.short)+'</td>'+runs.map(function(o,i){return '<td class="r'+(i===cur?' cur':'')+'">'+money(o[L.k].total)+'</td>';}).join("")+'</tr>';
+  }).join("");
+  $("fs-table").innerHTML='<thead><tr>'+th+'</tr></thead><tbody>'+tr+'</tbody>';
 }
 function renderTier(){
   if(!tierCfgs) return;
-  var which=$("tv-cs").checked?"cs":"it", cost=$("tm-cost").checked, p=readLab(), panels=tierCfgs[which];
+  var which=$("tv-cs").checked?"cs":$("tv-da").checked?"da":"it", cost=$("tm-cost").checked, p=readLab(), panels=tierCfgs[which];
   var host=$("tier-multi");
   host.innerHTML=panels.map(function(t,i){
     var last=t.tb[t.tb.length-1], lc=t.cost[t.cost.length-1];
     return '<div class="panel"><h4><span><span class="sw" style="background:'+t.color+'"></span>'+esc(t.name)+' <span class="cap">'+t.rate+'</span></span><span class="end">'+tb(last)+' · '+money(lc)+'/mo at the end</span></h4><div class="chart" id="tier-p'+i+'"></div></div>';
   }).join("");
   panels.forEach(function(t,i){
+    /* a panel that never reaches 1 TB is drawn in GB so its ticks stay round */
+    var inGB=!cost&&Math.max.apply(null,t.tb)<1, gbf=function(v){return num(v,v>0&&v<10?1:0)+" GB";};
     drawChart($("tier-p"+i),{n:tierCfgs.n,h:150,xticks:tierCfgs.xt,xlabel:"",label:t.name+(cost?" monthly cost":" stored bytes")+" over time",
-      fmt:cost?money:tb,axisFmt:cost?axisMoney:function(v){return num(v,v<10&&v>0?1:0)+" TB";},
+      fmt:cost?money:inGB?gbf:tb,axisFmt:cost?axisMoney:inGB?gbf:function(v){return num(v,v<10&&v>0?1:0)+" TB";},
       tipTitle:function(j){return "Month "+(j+1);},
-      series:[{name:t.name,color:t.color,area:true,values:cost?t.cost:t.tb}]});
+      series:[{name:t.name,color:t.color,area:true,values:cost?t.cost:inGB?t.tb.map(function(v){return v*GB;}):t.tb}]});
   });
   var tot=0,arr=panels.map(function(t){var v=(cost?t.cost:t.tb);var l=v[v.length-1];tot+=l;return l;});
   tot=tot||1e-9;
   var coldest=panels[panels.length-1];
   $("tier-cap").textContent="Each panel has its own scale, so the warm tiers stay visible. "+(which==="it"
     ?"At the end, "+Math.round(arr[2]/tot*100)+"% of the "+(cost?"bill":"bytes")+" is in Archive Instant Access. Migrated data enters at the Frequent tier and takes 90 days to reach it."+(p.objKB<128?" At this file size nothing tiers, so everything is billed at the Standard rate.":"")
+    :which==="da"
+    ?"Every file goes to Deep Archive at upload, one object per file, uncompressed and with its duplicates. Each object adds "+RATE.ovDaKB+" KB of index at the Deep Archive rate and "+RATE.ovStdKB+" KB of metadata at the Standard rate; at the end the Standard part is "+(arr[1]/tot<0.005?"under 1%":Math.round(arr[1]/tot*100)+"%")+" of the "+(cost?"storage bill":"bytes")+"."
     :"Bytes are after compression ("+p.ratio.toFixed(1)+":1). At the end, "+Math.round(arr[1]/tot*100)+"% of the "+(cost?"bill":"bytes")+" is in Deep Archive"+(p.backlog>0&&p.cold>0?", including the migrated data that was already cold at upload":"")+".");
 }
 /* ---------- model 2: keep or recompute ---------- */
@@ -933,7 +1005,7 @@ function renderRef(){
   var s3=[["S3 Standard (first 50 TB; $0.022 to 500 TB, $0.021 above)",RATE.std,"none","none"],["Intelligent-Tiering: Frequent",RATE.std,"none","none"],["Intelligent-Tiering: Infrequent (30 days)",RATE.ia,"none","none"],["Intelligent-Tiering: Archive Instant (90 days)",RATE.aia,"none","none"],["Glacier Instant Retrieval",RATE.gir,"$"+RATE.girRet,"90 days"],["Glacier Deep Archive",RATE.da,"$"+RATE.daRet+" std, $"+RATE.daRetBulk+" bulk","180 days"],["Standard-IA (not modeled)",RATE.ia,"$"+RATE.iaRet,"30 days"],["One Zone-IA (not modeled)",RATE.zia,"$"+RATE.iaRet,"30 days"],["Glacier Flexible Retrieval (not modeled)",RATE.gfr,"$"+RATE.gfrRet+" std, $0 bulk","90 days"],["Express One Zone (not modeled)",RATE.xz,"$0.0006","none"]];
   $("s3-table").innerHTML='<thead><tr><th>Class or tier</th><th class="r">$/GB-month</th><th class="r">1 TB for a year</th><th class="r">Retrieval/GB</th><th class="r">Minimum</th></tr></thead><tbody>'+s3.map(function(r){
     return '<tr><td>'+r[0]+'</td><td class="r">$'+r[1]+'</td><td class="r">'+yr(r[1])+'</td><td class="r">'+r[2]+'</td><td class="r">'+r[3]+'</td></tr>';
-  }).join("")+'<tr><td>Intelligent-Tiering monitoring</td><td class="r" colspan="4">$0.0025 per 1,000 objects a month</td></tr><tr><td>Requests</td><td class="r" colspan="4">$0.005 per 1,000 uploads (Standard, Intelligent-Tiering); $0.02 per 1,000 to Glacier Instant Retrieval; $0.05 per 1,000 lifecycle transitions to Deep Archive; $0.0004 per 1,000 GETs</td></tr><tr><td>Source</td><td class="r" colspan="4">AWS Price List, AmazonS3 and AmazonGlacier offers, us-east-1, published '+RATES_ASOF+'</td></tr></tbody>';
+  }).join("")+'<tr><td>Intelligent-Tiering monitoring</td><td class="r" colspan="4">$0.0025 per 1,000 objects a month</td></tr><tr><td>Requests</td><td class="r" colspan="4">$0.005 per 1,000 uploads (Standard, Intelligent-Tiering); $0.02 per 1,000 to Glacier Instant Retrieval; $0.05 per 1,000 uploads or lifecycle transitions to Deep Archive; $0.10 per 1,000 Deep Archive standard restore requests (S3 pricing page); $0.0004 per 1,000 GETs</td></tr><tr><td>Source</td><td class="r" colspan="4">AWS Price List, AmazonS3 and AmazonGlacier offers, us-east-1, published '+RATES_ASOF+'</td></tr></tbody>';
   $("ec2-table").innerHTML='<thead><tr><th>Resource</th><th class="r">On demand/hr</th><th class="r">Spot/hr</th><th class="r">Weight</th></tr></thead><tbody>'+RES.map(function(r){
     var f=function(v){return v==null?"none":"$"+(v<1?v.toFixed(4):v.toFixed(2));}, w=r.od/BASE;
     return '<tr><td>'+esc(r.name)+'</td><td class="r">'+f(r.od)+'</td><td class="r">'+f(r.spot)+'</td><td class="r">'+(w<10?w.toFixed(2):Math.round(w))+'</td></tr>';
@@ -972,7 +1044,7 @@ $("form-lab").addEventListener("input",function(){markCustom();renderLab();});
 $("form-rc").addEventListener("input",function(){markCustom();renderRc();});
 $("form-lab").addEventListener("submit",function(e){e.preventDefault();});
 $("form-rc").addEventListener("submit",function(e){e.preventDefault();});
-["tv-it","tv-cs","tm-tb","tm-cost"].forEach(function(id){$(id).addEventListener("change",renderTier);});
+["tv-it","tv-cs","tv-da","tm-tb","tm-cost"].forEach(function(id){$(id).addEventListener("change",renderTier);});
 document.querySelectorAll("[data-lab]").forEach(function(b){
   b.addEventListener("click",function(){setLab(LABEX[b.getAttribute("data-lab")]);markCustom();renderLab();});
 });
@@ -986,6 +1058,7 @@ if(window.ResizeObserver){
     var w=$("lab-chart").clientWidth;
     if(Math.abs(w-lastW)<2) return; lastW=w;
     if(labCfg) drawChart($("lab-chart"),labCfg);
+    if(fsCfg) drawChart($("fs-chart"),fsCfg);
     renderTier();
     if(rcCfg) drawChart($("rc-chart"),rcCfg);
   }).observe($("lab-chart"));
