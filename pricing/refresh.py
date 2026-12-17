@@ -50,6 +50,19 @@ for u, vt, pd in dims(s3):
         if u == ut and (needle is None or needle in desc) and key not in out:
             out[key] = usd; out["src"][key] = desc[:70]
 out["stdTiers"].sort()
+# Internet egress tiers (the egressTiers array) come from the AWSDataTransfer offer.
+loc = next(p["attributes"].get("location") for p in s3["products"].values()
+           if p["attributes"].get("usagetype", "").endswith("TimedStorage-ByteHrs") and p["attributes"].get("location"))
+dt = load("AWSDataTransfer")
+out["egressTiers"] = sorted(
+    (float(pd["beginRange"]), float(pd["pricePerUnit"]["USD"]))
+    for sku, p in dt["products"].items()
+    if p["attributes"].get("usagetype", "").endswith("DataTransfer-Out-Bytes")
+    and p["attributes"].get("transferType") == "AWS Outbound"
+    and p["attributes"].get("fromLocation") == loc and p["attributes"].get("toLocation") == "External"
+    for v in dt["terms"]["OnDemand"].get(sku, {}).values() for pd in v["priceDimensions"].values())
+out["egressAsof"] = dt["publicationDate"][:10]
+# Not in either offer file: Deep Archive restore requests (daReq), from the Amazon S3 pricing page.
 # Deep Archive storage is listed under Intelligent-Tiering Deep Archive Access at the same rate;
 # the standalone Deep Archive line is absent from this Region's S3 offer file.
 missing = [k for k in pick if k not in out]

@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-16
+
+### Added
+- Storage bill: a "Global Data Egress Waiver applies to this account" checkbox, on by
+  default. Clear it to charge internet egress on restored data downloaded out of
+  AWS: $0.09 to $0.05 per GB tiers from the AWSDataTransfer Price List offer. The
+  CargoShip archives download compressed bytes, and working-set reads stay in the
+  Region. The cost table gains an Egress column, and the caption shows what egress would
+  cost without the waiver.
+- Assumptions: the waiver's eligibility rules and its 15% cap, measured across the
+  whole institution rather than per account, with a link. Also a linked entry for
+  the AWS Open Data Sponsorship Program.
+- `pricing/refresh.py` prints the egress tiers.
+
 ## [0.2.2] - 2026-12-16
 
 ### Added
@@ -53,7 +67,8 @@ All notable changes to this project are documented here. The format follows
 - `pricing/refresh.py` to pull current S3 rates from the public AWS Price List.
 - Published on GitHub Pages.
 
-[Unreleased]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.1.0...v0.2.0
