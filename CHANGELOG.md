@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-16
+
+### Changed
+- Tools: for moving a large backlog in, the page now points to AWS DataSync and AWS Data
+  Transfer Terminal instead of Snowball. Snowball closed to new customers in
+  November 2025 and shuts down on 31 December 2026.
+
 ## [0.3.0] - 2026-12-16
 
 ### Added
@@ -67,7 +74,8 @@ All notable changes to this project are documented here. The format follows
 - `pricing/refresh.py` to pull current S3 rates from the public AWS Price List.
 - Published on GitHub Pages.
 
-[Unreleased]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.2.0...v0.2.1
