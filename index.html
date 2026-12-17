@@ -175,7 +175,7 @@ footer{border-top:1px solid var(--rule);padding-top:16px;font-size:13px;color:va
   <header class="top">
     <h1>Lab Storage Cost Model</h1>
     <p class="lede">What a research lab pays to keep data in Amazon S3 when the bill follows what is actually stored and how it is actually used, and when it costs less to recompute a result than to keep it. Change the inputs to match a lab; every assumption is listed at the end.</p>
-    <p class="basis">S3 rates from the AWS Price List for US East (N. Virginia), published 15 Oct 2026 · EC2 rates looked up 12 Oct 2026 · 1 TB = 1,024 GB, as S3 bills · egress at $0 under the Global Data Egress Waiver</p>
+    <p class="basis">S3 rates from the AWS Price List for US East (N. Virginia), published 15 Oct 2026 · EC2 rates looked up 12 Oct 2026 · 1 TB = 1,024 GB, as S3 bills · egress at $0 under the Global Data Egress Waiver unless you turn it off under Account</p>
     <p class="lede" style="font-size:14px">The point is the order of magnitude and where the money sits, not an exact bill. Enter your account's discounts under Account; the rest of the page is list price. This is an independent project, not affiliated with AWS (<a href="#disclaimer">disclaimer</a>).</p>
     <nav class="jump" aria-label="Sections">
       <a href="#storage">Storage bill over time</a>
@@ -236,7 +236,7 @@ footer{border-top:1px solid var(--rule);padding-top:16px;font-size:13px;color:va
         <div class="field">
           <div class="row"><label for="reread">Older data restored per year</label><output id="reread-o" for="reread"></output></div>
           <input type="range" id="reread" min="0" max="100" step="1" value="5">
-          <small>Share of data older than 90 days that someone pulls back each year.</small>
+          <small>Share of data older than 90 days that someone pulls back each year. It is downloaded out of AWS, so it pays egress unless the Global Data Egress Waiver applies.</small>
         </div>
         <div class="field">
           <div class="row"><label for="ws">Working set read in place by compute</label><output id="ws-o" for="ws"></output></div>
@@ -275,6 +275,7 @@ footer{border-top:1px solid var(--rule);padding-top:16px;font-size:13px;color:va
         </div>
         <h4>Account</h4>
         <label class="check"><input type="checkbox" id="enterprise"> <span>Under an enterprise payer account already above 500 TB<br><small style="font-weight:400">Standard and the Frequent tier bill at $0.021 from the first byte: the volume tiers are per payer account, so every lab gets the top tier.</small></span></label>
+        <label class="check"><input type="checkbox" id="gdew" checked> <span>Global Data Egress Waiver applies to this account<br><small style="font-weight:400">Downloads out of AWS cost nothing, up to the waiver's cap: 15% of the whole institution's monthly AWS spend, across all its accounts. Clear it to pay internet transfer rates on restored data, from $0.09 per GB. <a href="https://aws.amazon.com/blogs/publicsector/data-egress-waiver-available-for-eligible-researchers-and-institutions/">About the waiver</a></small></span></label>
         <div class="field">
           <div class="row"><label for="edp">Enterprise Discount Program</label><output id="edp-o" for="edp"></output></div>
           <input type="range" id="edp" min="0" max="30" step="1" value="0">
@@ -495,7 +496,8 @@ footer{border-top:1px solid var(--rule);padding-top:16px;font-size:13px;color:va
           <li>Duplicates and versions add bytes to the loose-file paths only; packed archives are assumed deduplicated.</li>
           <li>The second-copy option adds Deep Archive storage for the non-derived share under every approach, plus one inter-Region transfer at $0.02 per GB. Replication PUT requests are left out.</li>
           <li>Discounts: the EDP and private-pricing percentages are applied to every S3 line in sequence. The enterprise-account option bills Standard and the Frequent tier at the top volume tier from the first byte, because S3 volume tiers are computed across the payer account.</li>
-          <li>Egress is $0 for a university enrolled in the Global Data Egress Waiver. The waiver is capped at 15% of monthly AWS spend.</li>
+          <li>Egress: AWS's <a href="https://aws.amazon.com/blogs/publicsector/data-egress-waiver-available-for-eligible-researchers-and-institutions/">Global Data Egress Waiver</a> (GDEW) waives data transfer out to the internet, up to 15% of total monthly AWS spend. That cap is measured across the whole institution, not per account, so a lab's downloads count against the same 15% as every other account at the university. To be eligible, a customer must work in higher education or a research institution, be connected to AWS through a National Research and Education Network (NREN) or AWS Direct Connect, and work in an approved AWS Region. US K12 schools are also eligible and don't need the network connection. The waiver is for direct AWS customers; some Solution Providers offer a similar discount. To request it, contact your AWS account manager or aws-data-egress@amazon.com. With the waiver on (the default), egress is $0. With it off, all restored data is downloaded out of AWS at internet transfer rates: $0.09 per GB for the first 10 TB a month, $0.085 for the next 40 TB, $0.07 for the next 100 TB and $0.05 above 150 TB. Those tiers are applied to this lab's downloads alone, and the account-wide 100 GB monthly free allowance is left out. The CargoShip archives download compressed bytes. Working-set reads by compute in the same Region transfer for free either way.</li>
+          <li>Published datasets: the <a href="https://aws.amazon.com/opendata/open-data-sponsorship-program/">AWS Open Data Sponsorship Program</a> covers Amazon S3 storage and data transfer for public, cloud-optimized datasets that AWS accepts into the Registry of Open Data. The model does not include it; for an accepted dataset, storage and egress are $0.</li>
           <li>The campus comparison multiplies the rate by stored volume, month by month. It does not add a second copy, hardware refresh or staff time.</li>
           <li>Not included: GET and LIST request fees, taxes, and any negotiated discount.</li>
         </ul>
@@ -555,14 +557,14 @@ footer{border-top:1px solid var(--rule);padding-top:16px;font-size:13px;color:va
         <h3>Keeping the bill bounded</h3>
         <ul>
           <li>AWS Budgets with alerts at a share of the expected figure; CargoShip's per-project cost and volume budgets, which block uploads over the cap; and a storage control plane such as Plimsoll for per-group quotas on an S3 proxy.</li>
-          <li>For published datasets, the AWS Open Data Sponsorship Program covers storage, which removes the hold-period cost for data a lab will share.</li>
+          <li>For published datasets, the <a href="https://aws.amazon.com/opendata/open-data-sponsorship-program/">AWS Open Data Sponsorship Program</a> covers storage and egress, which removes the hold-period cost for data a lab will share.</li>
         </ul>
       </div>
     </div>
   </section>
 
   <footer>
-    <span>Sources: <a href="https://aws.amazon.com/s3/pricing/">Amazon S3 pricing</a> (billing rules), <a href="https://instances.vantage.sh/">Vantage EC2 instance pricing</a>, <a href="https://aws.amazon.com/blogs/publicsector/data-egress-waiver-available-for-eligible-researchers-and-institutions/">AWS Global Data Egress Waiver</a>, <a href="https://cargoship.app/">CargoShip documentation</a>, <a href="https://github.com/scttfrdmn/lith">lith</a>, <a href="https://aws.amazon.com/blogs/aws/new-aws-price-list-api/">AWS Price List API</a>.</span>
+    <span>Sources: <a href="https://aws.amazon.com/s3/pricing/">Amazon S3 pricing</a> (billing rules), <a href="https://instances.vantage.sh/">Vantage EC2 instance pricing</a>, <a href="https://aws.amazon.com/blogs/publicsector/data-egress-waiver-available-for-eligible-researchers-and-institutions/">AWS Global Data Egress Waiver</a>, <a href="https://aws.amazon.com/opendata/open-data-sponsorship-program/">AWS Open Data Sponsorship Program</a>, <a href="https://cargoship.app/">CargoShip documentation</a>, <a href="https://github.com/scttfrdmn/lith">lith</a>, <a href="https://aws.amazon.com/blogs/aws/new-aws-price-list-api/">AWS Price List API</a>.</span>
     <span>An estimate for discussion, not a quote. Check current prices before budgeting.</span>
     <span id="disclaimer"><strong>Independent project.</strong> This calculator is not affiliated with, endorsed by or sponsored by Amazon Web Services, Inc. or its affiliates. Amazon Web Services, AWS, Amazon S3 and Amazon EC2 are trademarks of Amazon.com, Inc. or its affiliates and are used here only to name the services being priced.</span>
     <span>Copyright 2026 Scott Friedman. Licensed under the <a href="https://github.com/scttfrdmn/lab-storage-cost-model/blob/main/LICENSE">Apache License, Version 2.0</a>. Provided &ldquo;as is&rdquo;, without warranties or conditions of any kind, and with no representation that any figure is accurate, complete or current. See sections 7 and 8 of the License.</span>
@@ -581,9 +583,16 @@ var RATE={std:0.023,stdTiers:[[0,0.023],[51200,0.022],[512000,0.021]],ia:0.0125,
   xfer:0.02,chunkMB:200,
   /* Not in the AmazonS3 Price List offer for us-east-1; from the Amazon S3 pricing page (billing rules):
      Deep Archive standard restore requests, and the per-object archive overhead (8 KB at Standard, 32 KB at Deep Archive). */
-  daReq:0.0001,ovStdKB:8,ovDaKB:32,daMinM:6};
+  daReq:0.0001,ovStdKB:8,ovDaKB:32,daMinM:6,
+  /* Data transfer out to the internet, per GB-month tier: AWSDataTransfer offer, us-east-1 (see pricing/refresh.py). */
+  egressTiers:[[0,0.09],[10240,0.085],[51200,0.07],[153600,0.05]]};
 var REWARM=(RATE.std-RATE.aia)+2*(RATE.ia-RATE.aia);
 var ENTERPRISE=false;
+function egressCost(gb){ /* one month of downloads, tiers applied to this lab's traffic alone */
+  var t=RATE.egressTiers, c=0, i;
+  for(i=0;i<t.length;i++){var lo=t[i][0],hi=i+1<t.length?t[i+1][0]:Infinity;c+=Math.max(0,Math.min(gb,hi)-lo)*t[i][1];}
+  return c;
+}
 function stdCost(gb){ /* Standard volume tiers; an enterprise payer account above 500 TB is already in the top tier */
   var t=RATE.stdTiers;
   if(ENTERPRISE) return gb*t[t.length-1][1];
@@ -732,7 +741,7 @@ function simLab(p){
   var itWsPerGB=Math.min(p.wsReads*REWARM,12*(RATE.std-RATE.aia))/12; /* re-warm per read, capped at staying Frequent all year */
   ENTERPRISE=p.enterprise;
   var S=p.daYears>0?p.daYears*12:Infinity, E=p.expire, cs=1/p.ratio, chunkPerGB=1024/RATE.chunkMB;
-  function mk(){return {storage:0,monitoring:0,reread:0,put:0,total:0,tail:0,monthly:[]};}
+  function mk(){return {storage:0,monitoring:0,reread:0,put:0,egress:0,total:0,tail:0,monthly:[]};}
   var o={naive:mk(),std:mk(),it:mk(),cs:mk(),da:mk(),campus:mk()};
   var daObjGB=objPerGB*dupf, daResPerGB=RATE.daRet+objPerGB*RATE.daReq; /* loose files straight to Deep Archive: one object per file, duplicates kept */
   var cohorts=[], m, c, a;
@@ -778,14 +787,16 @@ function simLab(p){
     var dst=daGB*RATE.da+stdCost(daStdGB)+daEarly*RATE.da, dre=(aia*dupf*rr+stored*wsr)*daResPerGB;
     if(p.replica){var rc=raw*cs*RATE.da+newRaw*cs*RATE.xfer; cst+=rc; std+=raw*RATE.da+newRaw*RATE.xfer; its+=raw*RATE.da+newRaw*RATE.xfer; dst+=raw*RATE.da+newRaw*RATE.xfer; naive+=raw*RATE.da;}
     naive*=disc; std*=disc; its*=disc; mon*=disc; ire*=disc; cst*=disc; cre*=disc; dst*=disc; dre*=disc;
+    /* restored data is downloaded out of AWS; the archives send compressed bytes. Working-set reads stay in the Region. */
+    var egLoose=p.gdew?0:egressCost(aia*rr)*disc, egCs=p.gdew?0:egressCost((girOld+da)*rr)*disc;
     var camp=stored/GB*p.campus/12;
     var tail=m>N;
-    function acc(v,st,mo,re,pu){var t=st+mo+re+pu;v.storage+=st;v.monitoring+=mo;v.reread+=re;v.put+=pu;v.total+=t;if(tail)v.tail+=t;v.monthly.push(t);}
+    function acc(v,st,mo,re,pu,eg){eg=eg||0;var t=st+mo+re+pu+eg;v.storage+=st;v.monitoring+=mo;v.reread+=re;v.put+=pu;v.egress+=eg;v.total+=t;if(tail)v.tail+=t;v.monthly.push(t);}
     acc(o.naive,naive,0,0,0);
-    acc(o.std,std,0,0,putStd*disc);
-    acc(o.it,its,mon,ire,putStd*disc);
-    acc(o.cs,cst,0,cre,putCs*disc);
-    acc(o.da,dst,0,dre,putDa*disc);
+    acc(o.std,std,0,0,putStd*disc,egLoose);
+    acc(o.it,its,mon,ire,putStd*disc,egLoose);
+    acc(o.cs,cst,0,cre,putCs*disc,egCs);
+    acc(o.da,dst,0,dre,putDa*disc,egLoose);
     acc(o.campus,camp,0,0,0);
     o.itTiers.push(tiny?[stored/GB,0,0]:[fa/GB,ia/GB,aia/GB]);
     o.csTiers.push([gir/GB,da/GB]);
@@ -824,9 +835,17 @@ function readLab(){
     ratio:+$("ratio").value,reread:+$("reread").value/100,derived:+$("derived").value/100,expire:+$("expire").value,
     daYears:+$("daYears").value,hold:+$("hold").value,campus:+$("campus").value,
     ws:+$("ws").value/100,wsReads:+$("wsReads").value,edp:+$("edp").value/100,ppa:+$("ppa").value/100,growth:+$("growth").value/100,dup:+$("dup").value/100,
-    enterprise:$("enterprise").checked,replica:$("replica").checked};
+    enterprise:$("enterprise").checked,replica:$("replica").checked,gdew:$("gdew").checked};
 }
 function setLab(v){LABKEYS.forEach(function(k,i){if(i<v.length)$(k).value=v[i];else $(k).value=0;});if(v.length<=12){$("wsReads").value=4;}LABCHECKS.forEach(function(k){$(k).checked=false;});}
+function egressNote(p,o){
+  if(!p.gdew) return " Egress on restored data downloaded out of AWS is included at internet transfer rates: "+money(o.it.egress)+" for Intelligent-Tiering and "+money(o.cs.egress)+" for the CargoShip archives.";
+  var w=simLab(Object.assign({},p,{gdew:false}));
+  var s=" Egress is $0 under the Global Data Egress Waiver. Without it, downloading the restored data would add "+money(w.it.egress)+" to Intelligent-Tiering and "+money(w.cs.egress)+" to the CargoShip archives.";
+  var over=LAB.filter(function(L){return L.k!=="naive"&&L.k!=="campus"&&w[L.k].egress>0.15*o[L.k].total;}).map(function(L){return L.short;});
+  if(over.length) s+=" For "+over.join(", ")+", that is more than 15% of this storage bill. The waiver still covers it while the institution's total egress stays under 15% of its AWS spend across all accounts.";
+  return s;
+}
 function renderLab(){
   var p=readLab(), o=simLab(p), oc=simLab(Object.assign({},p,{reread:12}));
   $("backlog-o").textContent=p.backlog>=1000?"1 PB":p.backlog+" TB";
@@ -866,7 +885,7 @@ function renderLab(){
     if(p.hold>0&&L.k!=="naive") sub+=" · "+money(v.tail)+" of it in the "+yrs(p.hold)+" held";
     return '<div class="bar-row"><span class="name">'+esc(L.name)+'</span><span class="amt">'+money(v.total)+'</span><div class="track"><div class="fill" style="width:'+Math.max(0.3,v.total/maxv*100).toFixed(2)+'%;background:'+L.color+'"></div></div><span class="sub">'+sub+'</span></div>';
   }).join("");
-  $("lab-ceiling").textContent="Ceiling: if every byte older than 90 days were restored every month, Intelligent-Tiering would cost "+money(oc.it.total)+", the CargoShip archives "+money(oc.cs.total)+" and Deep Archive "+money(oc.da.total)+". Intelligent-Tiering cannot exceed Standard plus its monitoring fee; the archive paths can, because every byte read from Glacier Instant Retrieval or restored from Deep Archive is billed."+(p.edp+p.ppa>0?" Figures include the "+Math.round((1-(1-p.edp)*(1-p.ppa))*100)+"% account discount.":"");
+  $("lab-ceiling").textContent="Ceiling: if every byte older than 90 days were restored every month, Intelligent-Tiering would cost "+money(oc.it.total)+", the CargoShip archives "+money(oc.cs.total)+" and Deep Archive "+money(oc.da.total)+". Intelligent-Tiering cannot exceed Standard plus its monitoring fee; the archive paths can, because every byte read from Glacier Instant Retrieval or restored from Deep Archive is billed."+(p.edp+p.ppa>0?" Figures include the "+Math.round((1-(1-p.edp)*(1-p.ppa))*100)+"% account discount.":"")+egressNote(p,o);
   var xt=[],y; for(y=1;y<=H;y++) xt.push({i:y*12-1,label:String(y)});
   var series=rows.map(function(L){return {name:L.short,color:L.color,dash:!!L.dash,values:o[L.k].monthly};});
   labCfg={n:o.M,series:series,xticks:xt,xlabel:"End of year",label:"Monthly storage bill over time for each approach",tipTitle:function(j){return "Month "+(j+1);}};
@@ -882,10 +901,10 @@ function renderLab(){
         {name:"Standard, "+RATE.ovStdKB+" KB per object",rate:"$0.023/GB-mo",color:"var(--t1)",tb:o.daTiers.map(function(t){return t[1];}),cost:o.daCost.map(function(t){return t[1];})}]
   };
   renderTier();
-  var cols=['<th>Approach</th><th class="r">Storage</th><th class="r">Monitoring</th><th class="r">Reads and restores</th><th class="r">Uploads</th>'+(p.hold>0?'<th class="r">Of which held</th>':'')+'<th class="r">Total</th>'];
+  var cols=['<th>Approach</th><th class="r">Storage</th><th class="r">Monitoring</th><th class="r">Reads and restores</th><th class="r">Uploads</th>'+(p.gdew?'':'<th class="r">Egress</th>')+(p.hold>0?'<th class="r">Of which held</th>':'')+'<th class="r">Total</th>'];
   var trs=rows.filter(function(L){return L.k!=="naive";}).map(function(L){
     var v=o[L.k];
-    return '<tr><td><span class="sw" style="background:'+L.color+'"></span>'+esc(L.short)+'</td><td class="r">'+money(v.storage)+'</td><td class="r">'+money(v.monitoring)+'</td><td class="r">'+money(v.reread)+'</td><td class="r">'+money(v.put)+'</td>'+(p.hold>0?'<td class="r">'+money(v.tail)+'</td>':'')+'<td class="r"><b>'+money(v.total)+'</b></td></tr>';
+    return '<tr><td><span class="sw" style="background:'+L.color+'"></span>'+esc(L.short)+'</td><td class="r">'+money(v.storage)+'</td><td class="r">'+money(v.monitoring)+'</td><td class="r">'+money(v.reread)+'</td><td class="r">'+money(v.put)+'</td>'+(p.gdew?'':'<td class="r">'+money(v.egress)+'</td>')+(p.hold>0?'<td class="r">'+money(v.tail)+'</td>':'')+'<td class="r"><b>'+money(v.total)+'</b></td></tr>';
   }).join("");
   $("lab-table").innerHTML='<thead><tr>'+cols+'</tr></thead><tbody>'+trs+'</tbody>';
   renderFs(p,rows,H);
