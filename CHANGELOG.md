@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-18
+
+### Added
+- Lifecycle: "Turn on Intelligent-Tiering's archive tiers" (off by default). Data
+  outside the working set moves to Archive Access ($0.0036 per GB-month) after 90 days
+  without a read and to Deep Archive Access ($0.00099) after 180, with 40 KB of
+  metadata per archived object. Restores are free but take hours, and a restored
+  object returns to Frequent Access and ages down again. The tier view shows the two
+  extra tiers, and the file-size caption compares Intelligent-Tiering against the
+  CargoShip archives in Deep Archive.
+
+### Changed
+- The cost of re-warming read Intelligent-Tiering data is capped at the cost of
+  keeping it in Frequent Access. Before, the ceiling scenario (every older byte read
+  every month) put Intelligent-Tiering above Standard, contradicting its caption.
+- Assumptions: the bullet listing the Intelligent-Tiering archive tiers as left out
+  is replaced by one describing how they are modeled.
+
 ## [0.4.0] - 2026-12-18
 
 ### Added
@@ -100,7 +118,8 @@ All notable changes to this project are documented here. The format follows
 - `pricing/refresh.py` to pull current S3 rates from the public AWS Price List.
 - Published on GitHub Pages.
 
-[Unreleased]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.2.2...v0.3.0
