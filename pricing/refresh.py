@@ -36,7 +36,7 @@ pick = {
     "girRet": ("Retrieval-GIR", None), "iaRet": ("Retrieval-SIA", None),
     "mon": ("Monitoring-Automation-INT", None),
     "putStd": ("Requests-Tier1", "PUT, COPY, POST, or LIST"), "getStd": ("Requests-Tier2", "GET"),
-    "putGir": ("Requests-GIR-Tier1", None),
+    "putGir": ("Requests-GIR-Tier1", None), "getGir": ("Requests-GIR-Tier2", None),
     "daRet": ("Standard-Retrieval-Bytes", "Deep Archive"), "daRetBulk": ("Bulk-Retrieval-Bytes", "Deep Archive"),
     "gfrRet": ("Standard-Retrieval-Bytes", "Standard retrieval fee"),
     "toGir": ("Requests-Tier4", "Glacier Instant"), "toDa": ("Requests-Tier3", "Deep Archive"),

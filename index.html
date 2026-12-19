@@ -125,6 +125,7 @@ button.chip:hover{border-color:var(--accent)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{display:inline-block;width:18px;height:0;border-top:2px solid var(--ref)}
 .legend i.dash{border-top-style:dashed}
+.legend i.dot{border-top-style:dotted;border-top-width:3px}
 .legend i.box{width:12px;height:12px;border:0;border-radius:2px}
 .chart{position:relative;width:100%;min-width:0}
 .chart svg{display:block;width:100%;height:auto;touch-action:pan-y}
@@ -297,6 +298,11 @@ footer{border-top:1px solid var(--rule);padding-top:16px;font-size:13px;color:va
               <div class="row"><label for="dup">Duplicate copies and old versions</label><output id="dup-o" for="dup"></output></div>
               <input type="range" id="dup" min="0" max="100" step="5" value="0">
               <small>Extra bytes stored as a share of new data: the same dataset in three project folders, or S3 Versioning keeping every overwrite. CargoShip with <code>--enable-dedup</code> stores one copy, so this applies to the loose-file paths only.</small>
+            </div>
+            <div class="field">
+              <div class="row"><label for="restoreDays">Restored copy kept for</label><output id="restoreDays-o" for="restoreDays"></output></div>
+              <input type="range" id="restoreDays" min="1" max="30" step="1" value="7">
+              <small>A Deep Archive restore makes a temporary copy, billed at the Standard rate for the days you ask for, while the data is read or copied out.</small>
             </div>
             <label class="check"><input type="checkbox" id="replica"> <span>Second copy of raw data in another Region, in Deep Archive<br><small style="font-weight:400">For data that cannot be regenerated. Adds Deep Archive storage for the non-derived share plus $0.02 per GB of inter-Region transfer once.</small></span></label>
           </div>
@@ -472,7 +478,7 @@ footer{border-top:1px solid var(--rule);padding-top:16px;font-size:13px;color:va
           <li><code>upload --storage-class GLACIER_IR</code> writes new archives straight to Glacier Instant Retrieval; the model uses 200 MB chunks, the <code>create upload</code> default.</li>
           <li><code>upload --auto-tier --tier-strategy tier-aware</code> groups files by age at upload and assigns a class per chunk: untouched for 180+ days to Deep Archive, 90 to 180 days to Glacier, newer to Standard. The model sends the cold share of migrated data to Deep Archive and the rest to Glacier Instant Retrieval.</li>
           <li><code>lifecycle</code> applies an aging ladder to the archive prefix (its <code>archive-optimization</code> template reaches Deep Archive at 365 days) and aborts incomplete multipart uploads.</li>
-          <li><code>restore</code> reads only the byte ranges of the files requested, using per-file offsets in the manifest; <code>--dry-run</code> prices a restore first and <code>--max-restore-cost</code> aborts one over a limit. Deep Archive restores run through its expedited, standard or bulk tiers.</li>
+          <li><code>restore</code> reads only the byte ranges of the files requested, using per-file offsets in the manifest; <code>--dry-run</code> prices a restore first and <code>--max-restore-cost</code> aborts one over a limit. From Deep Archive, S3 restores whole objects, so it restores the chunks that hold the requested files, using the standard tier (up to 12 hours) or the bulk tier (up to 48 hours). Deep Archive has no expedited tier.</li>
           <li><code>budget set</code> caps cost and volume per project and blocks uploads that would exceed either; <code>alerts</code> sends warnings by webhook, CloudWatch, email or Slack.</li>
           <li><code>estimate --real-time-pricing</code> prices a directory from the AWS Pricing API before anything is uploaded; <code>--show-comparison</code> contrasts one object per file with chunked archives.</li>
           <li>Not modeled: <code>--enable-dedup</code> (the project reports 10 to 30% on redundant datasets), <code>sync</code> for incremental uploads, and <code>cost report</code> for funder reporting.</li>
@@ -486,12 +492,13 @@ footer{border-top:1px solid var(--rule);padding-top:16px;font-size:13px;color:va
           <li>Intelligent-Tiering moves an object to Infrequent Access after 30 days without access and to Archive Instant Access after 90. The opt-in archive tiers are off, so everything is readable in milliseconds. Migrated data enters at the Frequent tier whatever its real age.</li>
           <li>Reading a cold Intelligent-Tiering object returns it to Frequent Access for 30 days and Infrequent Access for 60. That costs about $0.036 per GB read and carries no retrieval fee.</li>
           <li>Objects under 128 KB in Intelligent-Tiering are billed at the Standard rate with no monitoring fee.</li>
-          <li>Read-backs apply to data older than 90 days, spread evenly through the year. From Glacier Instant Retrieval they cost $0.03 per GB of stored bytes read; from Deep Archive $0.02 per GB at the standard restore tier, ignoring the temporary restored copy.</li>
+          <li>Read-backs apply to data older than 90 days, spread evenly through the year. From Glacier Instant Retrieval they cost $0.03 per GB of stored bytes read. From Deep Archive they are standard restores: $0.02 per GB and $0.10 per 1,000 objects, plus the temporary restored copy at the Standard rate for the days set under Advanced (7 by default). Bulk restores ($0.0025 per GB and $0.025 per 1,000) cut the restore fee by about 87% for anything that can wait 48 hours; they are not modeled.</li>
           <li>Derived data expires at the same age under every billed approach. The expiry slider starts at 3 months because Glacier Instant Retrieval bills a 90-day minimum. Intelligent-Tiering has no minimum. Derived data deleted less than 180 days after it reaches Deep Archive is billed for the rest of the 180 days.</li>
-          <li>Moving archives to Deep Archive adds 40 KB of metadata and one transition request per chunk, both negligible at 200 MB chunks and left out.</li>
-          <li>Upload requests: $0.005 per 1,000 for Standard and Intelligent-Tiering, $0.02 per 1,000 for Glacier Instant Retrieval. GET requests ($0.0004 per 1,000) are left out; for the working-set case they add about $0.04 per TB read at 100 MB files.</li>
-          <li>Working set reads: a share of all stored data read in full N times a year by compute, in place. Standard bills nothing. Intelligent-Tiering re-warms each read object for 90 days (about $0.036 per GB per read), capped at the cost of keeping it in Frequent Access all year. The archive path bills $0.03 per GB of Glacier Instant Retrieval bytes read; data already in Deep Archive is treated as outside the working set.</li>
-          <li>Glacier Deep Archive, files uploaded as they are: every file is written straight to Deep Archive at $0.05 per 1,000 uploads, one object per file, uncompressed and with its duplicates. Each object adds 32 KB at the Deep Archive rate and 8 KB at the Standard rate. Nothing can be read in place: read-backs of data older than 90 days and every working-set read are billed as standard restores, $0.02 per GB plus $0.10 per 1,000 objects, and each takes up to 12 hours. The temporary restored copy is left out.</li>
+          <li>Every archive chunk in Deep Archive adds 40 KB of metadata (8 KB of it at the Standard rate), and its upload or lifecycle transition costs $0.05 per 1,000. Both are included. At 200 MB chunks they add about 0.02% to the stored bytes.</li>
+          <li>Requests: uploads cost $0.005 per 1,000 for Standard and Intelligent-Tiering, $0.02 for Glacier Instant Retrieval and $0.05 for Deep Archive, one per file or archive chunk. Every read is billed as GETs: one per object for loose files, at $0.0004 per 1,000, and one per 200 MB chunk for the archives, at $0.01 per 1,000 from Glacier Instant Retrieval and $0.0004 from a restored copy.</li>
+          <li>Working set reads: a share of all stored data read in full N times a year by compute, in place. Standard bills nothing. Intelligent-Tiering re-warms each read object for 90 days (about $0.036 per GB per read), capped at the cost of keeping it in Frequent Access all year. The CargoShip archives in Instant Retrieval bill $0.03 per GB read, and archives the lifecycle has already moved to Deep Archive are treated as outside the working set. Both Deep Archive approaches restore the data for every working-set read.</li>
+          <li>Glacier Deep Archive, files uploaded as they are: every file is written straight to Deep Archive at $0.05 per 1,000 uploads, one object per file, uncompressed and with its duplicates. Each object adds 32 KB at the Deep Archive rate and 8 KB at the Standard rate. Nothing can be read in place: read-backs of data older than 90 days and every working-set read are billed as standard restores, $0.02 per GB plus $0.10 per 1,000 objects, Each restore takes up to 12 hours and also pays for its temporary copy and one GET per file.</li>
+          <li>CargoShip archives in Glacier Deep Archive: the same compressed, deduplicated 200 MB archives, uploaded with Deep Archive as the storage class at $0.05 per 1,000 chunks. Each chunk adds 40 KB of metadata. Read-backs and working-set reads restore whole chunks at the standard tier: $0.02 per GB, $0.10 per 1,000 chunks, the temporary copy, and one GET per chunk. Derived data is billed to the 180-day minimum.</li>
           <li>The file-size comparison reruns the storage model at each option of the file-size input with every other input unchanged. Only the object count changes, so the CargoShip archives, which hold 200 MB chunks whatever the file size, stay flat.</li>
           <li>Duplicates and versions add bytes to the loose-file paths only; packed archives are assumed deduplicated.</li>
           <li>The second-copy option adds Deep Archive storage for the non-derived share under every approach, plus one inter-Region transfer at $0.02 per GB. Replication PUT requests are left out.</li>
@@ -499,7 +506,7 @@ footer{border-top:1px solid var(--rule);padding-top:16px;font-size:13px;color:va
           <li>Egress: AWS's <a href="https://aws.amazon.com/blogs/publicsector/data-egress-waiver-available-for-eligible-researchers-and-institutions/">Global Data Egress Waiver</a> (GDEW) waives data transfer out to the internet, up to 15% of total monthly AWS spend. That cap is measured across the whole institution, not per account, so a lab's downloads count against the same 15% as every other account at the university. To be eligible, a customer must work in higher education or a research institution, be connected to AWS through a National Research and Education Network (NREN) or AWS Direct Connect, and work in an approved AWS Region. US K12 schools are also eligible and don't need the network connection. The waiver is for direct AWS customers; some Solution Providers offer a similar discount. To request it, contact your AWS account manager or aws-data-egress@amazon.com. With the waiver on (the default), egress is $0. With it off, all restored data is downloaded out of AWS at internet transfer rates: $0.09 per GB for the first 10 TB a month, $0.085 for the next 40 TB, $0.07 for the next 100 TB and $0.05 above 150 TB. Those tiers are applied to this lab's downloads alone, and the account-wide 100 GB monthly free allowance is left out. The CargoShip archives download compressed bytes. Working-set reads by compute in the same Region transfer for free either way.</li>
           <li>Published datasets: the <a href="https://aws.amazon.com/opendata/open-data-sponsorship-program/">AWS Open Data Sponsorship Program</a> covers Amazon S3 storage and data transfer for public, cloud-optimized datasets that AWS accepts into the Registry of Open Data. The model does not include it; for an accepted dataset, storage and egress are $0.</li>
           <li>The campus comparison multiplies the rate by stored volume, month by month. It does not add a second copy, hardware refresh or staff time.</li>
-          <li>Not included: GET and LIST request fees, taxes, and any negotiated discount.</li>
+          <li>Not included: LIST requests, multipart-upload part requests, KMS requests, taxes, and any negotiated discount beyond the two percentages under Account.</li>
         </ul>
         <h3>Storage classes left out</h3>
         <ul>
@@ -579,7 +586,7 @@ var GB=1024;
 /* S3 rates: AWS Price List, AmazonS3 offer, us-east-1, published 2026-10-15 (see pricing/refresh.py). */
 var RATES_ASOF="2026-10-15";
 var RATE={std:0.023,stdTiers:[[0,0.023],[51200,0.022],[512000,0.021]],ia:0.0125,aia:0.004,gir:0.004,da:0.00099,gfr:0.0036,zia:0.01,xz:0.11,
-  girRet:0.03,daRet:0.02,daRetBulk:0.0025,gfrRet:0.01,iaRet:0.01,mon:0.0000025,putStd:0.000005,getStd:0.0000004,putGir:0.00002,toDa:0.00005,
+  girRet:0.03,daRet:0.02,daRetBulk:0.0025,gfrRet:0.01,iaRet:0.01,mon:0.0000025,putStd:0.000005,getStd:0.0000004,getGir:0.00001,putGir:0.00002,toDa:0.00005,
   xfer:0.02,chunkMB:200,
   /* Not in the AmazonS3 Price List offer for us-east-1; from the Amazon S3 pricing page (billing rules):
      Deep Archive standard restore requests, and the per-object archive overhead (8 KB at Standard, 32 KB at Deep Archive). */
@@ -698,8 +705,8 @@ function drawChart(host,cfg){
       var d="";
       se.values.forEach(function(v,j){d+=(j?"L":"M")+f(x(j))+" "+f(y(v));});
       if(se.area) s+='<path d="'+d+'L'+f(x(se.values.length-1))+' '+f(y(0))+'L'+f(x(0))+' '+f(y(0))+'Z" fill="'+se.color+'" fill-opacity="0.16" stroke="none"/>';
-      s+='<path d="'+d+'" fill="none" stroke="'+se.color+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"'+(se.dash?' stroke-dasharray="6 5"':'')+'/>';
-      if(cfg.dots&&!se.dash) se.values.forEach(function(v,j){s+='<circle cx="'+f(x(j))+'" cy="'+f(y(v))+'" r="4" fill="'+se.color+'" stroke="var(--panel)" stroke-width="2"/>';});
+      s+='<path d="'+d+'" fill="none" stroke="'+se.color+'" stroke-width="'+(se.dot?2.5:2)+'" stroke-linejoin="round" stroke-linecap="round"'+(se.dash?' stroke-dasharray="6 5"':se.dot?' stroke-dasharray="0.5 5"':'')+'/>';
+      if(cfg.dots&&!se.dash) se.values.forEach(function(v,j){s+='<circle cx="'+f(x(j))+'" cy="'+f(y(v))+'" r="4" fill="'+(se.dot?'var(--panel)':se.color)+'" stroke="'+(se.dot?se.color:'var(--panel)')+'" stroke-width="2"/>';});
     });
   }
   s+='<line class="cross" x1="0" x2="0" y1="'+m.t+'" y2="'+(m.t+ih)+'" stroke="var(--ink2)" stroke-width="1" visibility="hidden"/>';
@@ -713,7 +720,7 @@ function drawChart(host,cfg){
     var h="<b>"+esc(cfg.tipTitle(j))+"</b>";
     var list=stack?cfg.series.slice().reverse():cfg.series;
     list.forEach(function(se){
-      var sw=stack?'<i class="box" style="background:'+se.color+'"></i>':'<i style="border-top-color:'+se.color+(se.dash?';border-top-style:dashed':'')+'"></i>';
+      var sw=stack?'<i class="box" style="background:'+se.color+'"></i>':'<i style="border-top-color:'+se.color+(se.dash?';border-top-style:dashed':se.dot?';border-top-style:dotted;border-top-width:3px':'')+'"></i>';
       h+='<div>'+sw+esc(se.name)+'<span class="v">'+fmt(se.values[j])+'</span></div>';
     });
     if(stack) h+='<div>Total<span class="v">'+fmt(tops[j])+'</span></div>';
@@ -730,7 +737,7 @@ function legend(el,series,boxes){
   var list=boxes?series.slice().reverse():series;
   el.innerHTML=list.map(function(se){
     return boxes?'<span><i class="box" style="background:'+se.color+'"></i>'+esc(se.name)+'</span>'
-      :'<span><i'+(se.dash?' class="dash"':'')+' style="border-top-color:'+se.color+'"></i>'+esc(se.name)+'</span>';
+      :'<span><i'+(se.dash?' class="dash"':se.dot?' class="dot"':'')+' style="border-top-color:'+se.color+'"></i>'+esc(se.name)+'</span>';
   }).join("");
 }
 
@@ -742,8 +749,11 @@ function simLab(p){
   ENTERPRISE=p.enterprise;
   var S=p.daYears>0?p.daYears*12:Infinity, E=p.expire, cs=1/p.ratio, chunkPerGB=1024/RATE.chunkMB;
   function mk(){return {storage:0,monitoring:0,reread:0,put:0,egress:0,total:0,tail:0,monthly:[]};}
-  var o={naive:mk(),std:mk(),it:mk(),cs:mk(),da:mk(),campus:mk()};
-  var daObjGB=objPerGB*dupf, daResPerGB=RATE.daRet+objPerGB*RATE.daReq; /* loose files straight to Deep Archive: one object per file, duplicates kept */
+  var o={naive:mk(),std:mk(),it:mk(),cs:mk(),csda:mk(),da:mk(),campus:mk()};
+  var copyPerGB=RATE.std*p.restoreDays*12/365; /* the temporary restored copy, billed at the Standard rate */
+  var ovDa=RATE.ovDaKB/1048576, ovStd=RATE.ovStdKB/1048576; /* per-object archive metadata, in GB */
+  /* one restored GB from Deep Archive: retrieval, restore requests, the temporary copy and the GETs that read it */
+  var daLooseRes=RATE.daRet+objPerGB*(RATE.daReq+RATE.getStd)+copyPerGB, daChunkRes=RATE.daRet+chunkPerGB*(RATE.daReq+RATE.getStd)+copyPerGB;
   var cohorts=[], m, c, a;
   if(p.backlog>0){
     var bg=p.backlog*GB;
@@ -758,44 +768,55 @@ function simLab(p){
       if(p.derived<1) cohorts.push({gb:add*(1-p.derived),m0:m,cold:false,derived:false});
       if(p.derived>0) cohorts.push({gb:add*p.derived,m0:m,cold:false,derived:true});
     }
-    var stored=0, fa=0, ia=0, aia=0, gir=0, girOld=0, da=0, putStd=0, putCs=0, putDa=0, raw=0, newRaw=0, csEarly=0, daEarly=0;
+    var stored=0, fa=0, ia=0, aia=0, gir=0, girOld=0, da=0, putStd=0, putCs=0, putCsda=0, putDa=0, raw=0, newRaw=0, csEarly=0, csdaEarly=0, daEarly=0;
     for(c=0;c<cohorts.length;c++){
       var k=cohorts[c]; a=m-k.m0;
       if(k.derived&&a>=E){
         /* deleted this month: Deep Archive bills the rest of its 180-day minimum */
         if(a===E){
-          if(E<RATE.daMinM) daEarly+=k.gb*dupf*(RATE.daMinM-E);
+          if(E<RATE.daMinM){daEarly+=k.gb*dupf*(RATE.daMinM-E); csdaEarly+=k.gb*cs*(RATE.daMinM-E);}
           if(E>S&&E-S<RATE.daMinM) csEarly+=k.gb*cs*(RATE.daMinM-(E-S));
         }
         continue;
       }
       stored+=k.gb;
       if(!k.derived){raw+=k.gb; if(a===0) newRaw+=k.gb;}
-      if(a===0){putStd+=k.gb*objPerGB*RATE.putStd; putCs+=k.gb*cs*chunkPerGB*RATE.putGir; putDa+=k.gb*objPerGB*RATE.toDa;}
+      var ch=k.gb*cs*chunkPerGB; /* archive chunks for this cohort */
+      if(a===0){putStd+=k.gb*objPerGB*RATE.putStd; putCs+=ch*(k.cold?RATE.toDa:RATE.putGir); putCsda+=ch*RATE.toDa; putDa+=k.gb*objPerGB*RATE.toDa;}
+      if(!k.cold&&a===S) putCs+=ch*RATE.toDa; /* lifecycle transition to Deep Archive */
       if(a===0) fa+=k.gb; else if(a<3) ia+=k.gb; else aia+=k.gb;
       var sb=k.gb*cs;
       if(k.cold||a>=S) da+=sb; else {gir+=sb; if(a>=3) girOld+=sb;}
     }
     /* loose-file paths carry duplicates and versions; packed archives are deduplicated */
     var naive=stdCost(peak*dupf);
-    var std=stdCost(stored*dupf);
+    var std=stdCost(stored*dupf), sre=(aia*rr+stored*wsr)*objPerGB*RATE.getStd;
     var its=tiny?std:(stdCost(fa*dupf)+ia*dupf*RATE.ia+aia*dupf*RATE.aia);
     var mon=tiny?0:stored*dupf*objPerGB*RATE.mon, ire=tiny?0:aia*dupf*rr*REWARM;
     if(!tiny) ire+=stored*p.ws*itWsPerGB;
-    var cst=gir*RATE.gir+da*RATE.da+csEarly*RATE.da, cre=girOld*rr*RATE.girRet+da*rr*RATE.daRet+gir*wsr*RATE.girRet;
-    var daObjs=stored*daObjGB, daGB=stored*dupf+daObjs*RATE.ovDaKB/1048576, daStdGB=daObjs*RATE.ovStdKB/1048576;
-    var dst=daGB*RATE.da+stdCost(daStdGB)+daEarly*RATE.da, dre=(aia*dupf*rr+stored*wsr)*daResPerGB;
-    if(p.replica){var rc=raw*cs*RATE.da+newRaw*cs*RATE.xfer; cst+=rc; std+=raw*RATE.da+newRaw*RATE.xfer; its+=raw*RATE.da+newRaw*RATE.xfer; dst+=raw*RATE.da+newRaw*RATE.xfer; naive+=raw*RATE.da;}
-    naive*=disc; std*=disc; its*=disc; mon*=disc; ire*=disc; cst*=disc; cre*=disc; dst*=disc; dre*=disc;
+    ire+=(aia*dupf*rr+stored*wsr)*objPerGB*RATE.getStd;
+    /* CargoShip archives in Instant Retrieval, with the cold share and any lifecycle step in Deep Archive */
+    var daCh=da*chunkPerGB;
+    var cst=gir*RATE.gir+da*RATE.da+csEarly*RATE.da+daCh*ovDa*RATE.da+stdCost(daCh*ovStd);
+    var cre=(girOld*rr+gir*wsr)*(RATE.girRet+chunkPerGB*RATE.getGir)+da*rr*daChunkRes;
+    /* CargoShip archives written straight to Deep Archive */
+    var all=stored*cs, allCh=all*chunkPerGB;
+    var cdst=all*RATE.da+allCh*ovDa*RATE.da+stdCost(allCh*ovStd)+csdaEarly*RATE.da, cdre=(aia*cs*rr+all*wsr)*daChunkRes;
+    /* loose files straight to Deep Archive: one object per file, duplicates kept */
+    var daObjs=stored*objPerGB*dupf, daGB=stored*dupf+daObjs*ovDa, daStdGB=daObjs*ovStd;
+    var dst=daGB*RATE.da+stdCost(daStdGB)+daEarly*RATE.da, dre=(aia*dupf*rr+stored*wsr)*daLooseRes;
+    if(p.replica){var rc=raw*cs*RATE.da+newRaw*cs*RATE.xfer, rl=raw*RATE.da+newRaw*RATE.xfer; cst+=rc; cdst+=rc; std+=rl; its+=rl; dst+=rl; naive+=raw*RATE.da;}
+    naive*=disc; std*=disc; sre*=disc; its*=disc; mon*=disc; ire*=disc; cst*=disc; cre*=disc; cdst*=disc; cdre*=disc; dst*=disc; dre*=disc;
     /* restored data is downloaded out of AWS; the archives send compressed bytes. Working-set reads stay in the Region. */
-    var egLoose=p.gdew?0:egressCost(aia*rr)*disc, egCs=p.gdew?0:egressCost((girOld+da)*rr)*disc;
+    var egLoose=p.gdew?0:egressCost(aia*rr)*disc, egCs=p.gdew?0:egressCost((girOld+da)*rr)*disc, egCsda=p.gdew?0:egressCost(aia*cs*rr)*disc;
     var camp=stored/GB*p.campus/12;
     var tail=m>N;
     function acc(v,st,mo,re,pu,eg){eg=eg||0;var t=st+mo+re+pu+eg;v.storage+=st;v.monitoring+=mo;v.reread+=re;v.put+=pu;v.egress+=eg;v.total+=t;if(tail)v.tail+=t;v.monthly.push(t);}
     acc(o.naive,naive,0,0,0);
-    acc(o.std,std,0,0,putStd*disc,egLoose);
+    acc(o.std,std,0,sre,putStd*disc,egLoose);
     acc(o.it,its,mon,ire,putStd*disc,egLoose);
     acc(o.cs,cst,0,cre,putCs*disc,egCs);
+    acc(o.csda,cdst,0,cdre,putCsda*disc,egCsda);
     acc(o.da,dst,0,dre,putDa*disc,egLoose);
     acc(o.campus,camp,0,0,0);
     o.itTiers.push(tiny?[stored/GB,0,0]:[fa/GB,ia/GB,aia/GB]);
@@ -813,10 +834,13 @@ var LAB=[
  {k:"naive",name:"Final size × Standard list price × whole horizon",short:"List-price estimate",color:"var(--ref)",dash:true},
  {k:"std",name:"S3 Standard, billed on what is stored",short:"Standard",color:"var(--s1)"},
  {k:"it",name:"Intelligent-Tiering, files uploaded as they are",short:"Intelligent-Tiering",color:"var(--s2)"},
- {k:"cs",name:"CargoShip archives in Glacier Instant Retrieval",short:"CargoShip archives",color:"var(--s3)"},
- {k:"da",name:"Glacier Deep Archive, files uploaded as they are",short:"Deep Archive",color:"var(--s4)"},
+ {k:"cs",name:"CargoShip archives in Glacier Instant Retrieval",short:"CargoShip, Instant Retrieval",color:"var(--s3)"},
+ {k:"csda",name:"CargoShip archives in Glacier Deep Archive",short:"CargoShip, Deep Archive",color:"var(--s3)",dot:true},
+ {k:"da",name:"Glacier Deep Archive, files uploaded as they are",short:"Deep Archive, loose files",color:"var(--s4)"},
  {k:"campus",name:"Campus storage rate on the stored volume",short:"Campus rate",color:"var(--s5)"}
 ];
+/* an entity drawn dotted in line charts gets a hatched fill in bars and swatches */
+function fillOf(L){return L.dot?'repeating-linear-gradient(135deg,'+L.color+' 0 2.5px,transparent 2.5px 5px);box-shadow:inset 0 0 0 1.5px '+L.color:L.color;}
 var LABKEYS=["backlog","cold","tbYr","years","objKB","ratio","reread","derived","expire","daYears","hold","campus","ws","wsReads","edp","ppa","growth","dup"];
 var LABCHECKS=["enterprise","replica"];
 var LABEX={
@@ -835,15 +859,17 @@ function readLab(){
     ratio:+$("ratio").value,reread:+$("reread").value/100,derived:+$("derived").value/100,expire:+$("expire").value,
     daYears:+$("daYears").value,hold:+$("hold").value,campus:+$("campus").value,
     ws:+$("ws").value/100,wsReads:+$("wsReads").value,edp:+$("edp").value/100,ppa:+$("ppa").value/100,growth:+$("growth").value/100,dup:+$("dup").value/100,
-    enterprise:$("enterprise").checked,replica:$("replica").checked,gdew:$("gdew").checked};
+    enterprise:$("enterprise").checked,replica:$("replica").checked,gdew:$("gdew").checked,restoreDays:+$("restoreDays").value};
 }
 function setLab(v){LABKEYS.forEach(function(k,i){if(i<v.length)$(k).value=v[i];else $(k).value=0;});if(v.length<=12){$("wsReads").value=4;}LABCHECKS.forEach(function(k){$(k).checked=false;});}
 function egressNote(p,o){
-  if(!p.gdew) return " Egress on restored data downloaded out of AWS is included at internet transfer rates: "+money(o.it.egress)+" for Intelligent-Tiering and "+money(o.cs.egress)+" for the CargoShip archives.";
+  if(!p.gdew) return " Egress on restored data downloaded out of AWS is included at internet transfer rates: "+money(o.it.egress)+" for Intelligent-Tiering and "+money(o.cs.egress)+" for the CargoShip archives in Instant Retrieval.";
   var w=simLab(Object.assign({},p,{gdew:false}));
-  var s=" Egress is $0 under the Global Data Egress Waiver. Without it, downloading the restored data would add "+money(w.it.egress)+" to Intelligent-Tiering and "+money(w.cs.egress)+" to the CargoShip archives.";
-  var over=LAB.filter(function(L){return L.k!=="naive"&&L.k!=="campus"&&w[L.k].egress>0.15*o[L.k].total;}).map(function(L){return L.short;});
-  if(over.length) s+=" For "+over.join(", ")+", that is more than 15% of this storage bill. The waiver still covers it while the institution's total egress stays under 15% of its AWS spend across all accounts.";
+  var s=" Egress is $0 under the Global Data Egress Waiver. Without it, downloading the restored data would add "+money(w.it.egress)+" to Intelligent-Tiering and "+money(w.cs.egress)+" to the CargoShip archives in Instant Retrieval.";
+  var said={std:"Standard",it:"Intelligent-Tiering",cs:"the CargoShip archives in Instant Retrieval",csda:"the CargoShip archives in Deep Archive",da:"loose files in Deep Archive"};
+  var over=LAB.filter(function(L){return said[L.k]&&w[L.k].egress>0.15*o[L.k].total;}).map(function(L){return said[L.k];});
+  var and=function(a){return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];};
+  if(over.length) s+=" For "+and(over)+", that is more than 15% of this storage bill. The waiver still covers it while the institution's total egress stays under 15% of its AWS spend across all accounts.";
   return s;
 }
 function renderLab(){
@@ -864,12 +890,13 @@ function renderLab(){
   $("ppa-o").textContent=Math.round(p.ppa*100)+"%";
   $("growth-o").textContent=Math.round(p.growth*100)+"% / yr";
   $("dup-o").textContent=Math.round(p.dup*100)+"%";
+  $("restoreDays-o").textContent=p.restoreDays===1?"1 day":p.restoreDays+" days";
   var nv=o.naive.total, pct=function(v){return Math.round(v/nv*100)+"%";}, H=p.years+p.hold;
   var s="";
   s+=(p.backlog>0?"Starting with <strong>"+tb(p.backlog)+"</strong> and adding ":"Adding ")+tb(p.tbYr)+" a year"+(p.growth>0?" (growing "+Math.round(p.growth*100)+"% a year)":"")+", the lab holds <strong>"+tb(o.peakTB)+"</strong> after "+yrs(p.years);
   if(p.derived>0) s+=" before derived data expires";
   if(p.hold>0) s+=", then keeps it for "+yrs(p.hold)+" more";
-  s+=". Final size at the Standard list price for the whole "+yrs(H)+" comes to <strong>"+money(nv)+"</strong>. Billed month by month on what is stored, the same data costs <strong>"+money(o.it.total)+"</strong> in Intelligent-Tiering ("+pct(o.it.total)+" of that estimate), <strong>"+money(o.cs.total)+"</strong> as CargoShip archives ("+pct(o.cs.total)+") and <strong>"+money(o.da.total)+"</strong> with every file sent straight to Deep Archive ("+pct(o.da.total)+").";
+  s+=". Final size at the Standard list price for the whole "+yrs(H)+" comes to <strong>"+money(nv)+"</strong>. Billed month by month on what is stored, the same data costs <strong>"+money(o.it.total)+"</strong> in Intelligent-Tiering ("+pct(o.it.total)+" of that estimate), <strong>"+money(o.cs.total)+"</strong> as CargoShip archives in Instant Retrieval ("+pct(o.cs.total)+"), <strong>"+money(o.csda.total)+"</strong> as CargoShip archives in Deep Archive ("+pct(o.csda.total)+") and <strong>"+money(o.da.total)+"</strong> with every file sent loose to Deep Archive ("+pct(o.da.total)+").";
   $("lab-summary").innerHTML=s;
   var note=$("lab-note");
   var daNote=" Sent straight to Deep Archive, every file is also a $0.05-per-1,000 upload and keeps "+RATE.ovStdKB+" KB at the Standard rate, and the uploads alone are "+Math.round(o.da.put/Math.max(o.da.total,1e-9)*100)+"% of that bill.";
@@ -883,11 +910,11 @@ function renderLab(){
     var v=o[L.k], end=v.monthly[o.N-1], last=o.stored[o.N-1];
     var sub=L.k==="naive"?"what the usual back-of-envelope figure assumes":pct(v.total)+" of the estimate · "+money(end)+" a month at the end of the active period · "+money(end*12/Math.max(last,1e-9))+" per TB-year";
     if(p.hold>0&&L.k!=="naive") sub+=" · "+money(v.tail)+" of it in the "+yrs(p.hold)+" held";
-    return '<div class="bar-row"><span class="name">'+esc(L.name)+'</span><span class="amt">'+money(v.total)+'</span><div class="track"><div class="fill" style="width:'+Math.max(0.3,v.total/maxv*100).toFixed(2)+'%;background:'+L.color+'"></div></div><span class="sub">'+sub+'</span></div>';
+    return '<div class="bar-row"><span class="name">'+esc(L.name)+'</span><span class="amt">'+money(v.total)+'</span><div class="track"><div class="fill" style="width:'+Math.max(0.3,v.total/maxv*100).toFixed(2)+'%;background:'+fillOf(L)+'"></div></div><span class="sub">'+sub+'</span></div>';
   }).join("");
-  $("lab-ceiling").textContent="Ceiling: if every byte older than 90 days were restored every month, Intelligent-Tiering would cost "+money(oc.it.total)+", the CargoShip archives "+money(oc.cs.total)+" and Deep Archive "+money(oc.da.total)+". Intelligent-Tiering cannot exceed Standard plus its monitoring fee; the archive paths can, because every byte read from Glacier Instant Retrieval or restored from Deep Archive is billed."+(p.edp+p.ppa>0?" Figures include the "+Math.round((1-(1-p.edp)*(1-p.ppa))*100)+"% account discount.":"")+egressNote(p,o);
+  $("lab-ceiling").textContent="Ceiling: if every byte older than 90 days were restored every month, Intelligent-Tiering would cost "+money(oc.it.total)+", the CargoShip archives "+money(oc.cs.total)+" in Instant Retrieval and "+money(oc.csda.total)+" in Deep Archive, and loose files in Deep Archive "+money(oc.da.total)+". Intelligent-Tiering cannot exceed Standard plus its monitoring fee; the archive paths can, because every byte read from Glacier Instant Retrieval or restored from Deep Archive is billed."+(p.edp+p.ppa>0?" Figures include the "+Math.round((1-(1-p.edp)*(1-p.ppa))*100)+"% account discount.":"")+egressNote(p,o);
   var xt=[],y; for(y=1;y<=H;y++) xt.push({i:y*12-1,label:String(y)});
-  var series=rows.map(function(L){return {name:L.short,color:L.color,dash:!!L.dash,values:o[L.k].monthly};});
+  var series=rows.map(function(L){return {name:L.short,color:L.color,dash:!!L.dash,dot:!!L.dot,values:o[L.k].monthly};});
   labCfg={n:o.M,series:series,xticks:xt,xlabel:"End of year",label:"Monthly storage bill over time for each approach",tipTitle:function(j){return "Month "+(j+1);}};
   legend($("lab-legend"),series);
   drawChart($("lab-chart"),labCfg);
@@ -901,10 +928,10 @@ function renderLab(){
         {name:"Standard, "+RATE.ovStdKB+" KB per object",rate:"$0.023/GB-mo",color:"var(--t1)",tb:o.daTiers.map(function(t){return t[1];}),cost:o.daCost.map(function(t){return t[1];})}]
   };
   renderTier();
-  var cols=['<th>Approach</th><th class="r">Storage</th><th class="r">Monitoring</th><th class="r">Reads and restores</th><th class="r">Uploads</th>'+(p.gdew?'':'<th class="r">Egress</th>')+(p.hold>0?'<th class="r">Of which held</th>':'')+'<th class="r">Total</th>'];
+  var cols=['<th>Approach</th><th class="r">Storage</th><th class="r">Monitoring</th><th class="r">Reads and restores</th><th class="r">Uploads and transitions</th>'+(p.gdew?'':'<th class="r">Egress</th>')+(p.hold>0?'<th class="r">Of which held</th>':'')+'<th class="r">Total</th>'];
   var trs=rows.filter(function(L){return L.k!=="naive";}).map(function(L){
     var v=o[L.k];
-    return '<tr><td><span class="sw" style="background:'+L.color+'"></span>'+esc(L.short)+'</td><td class="r">'+money(v.storage)+'</td><td class="r">'+money(v.monitoring)+'</td><td class="r">'+money(v.reread)+'</td><td class="r">'+money(v.put)+'</td>'+(p.gdew?'':'<td class="r">'+money(v.egress)+'</td>')+(p.hold>0?'<td class="r">'+money(v.tail)+'</td>':'')+'<td class="r"><b>'+money(v.total)+'</b></td></tr>';
+    return '<tr><td><span class="sw" style="background:'+fillOf(L)+'"></span>'+esc(L.short)+'</td><td class="r">'+money(v.storage)+'</td><td class="r">'+money(v.monitoring)+'</td><td class="r">'+money(v.reread)+'</td><td class="r">'+money(v.put)+'</td>'+(p.gdew?'':'<td class="r">'+money(v.egress)+'</td>')+(p.hold>0?'<td class="r">'+money(v.tail)+'</td>':'')+'<td class="r"><b>'+money(v.total)+'</b></td></tr>';
   }).join("");
   $("lab-table").innerHTML='<thead><tr>'+cols+'</tr></thead><tbody>'+trs+'</tbody>';
   renderFs(p,rows,H);
@@ -915,7 +942,7 @@ function renderFs(p,rows,H){
   var runs=sizes.map(function(sz){return simLab(Object.assign({},p,{objKB:sz.kb}));});
   var cur=-1; sizes.forEach(function(sz,i){if(sz.kb===p.objKB) cur=i;});
   $("fs-title").textContent="Total over "+yrs(H)+" at each file size";
-  var series=rows.map(function(L){return {name:L.short,color:L.color,dash:!!L.dash,values:runs.map(function(o){return o[L.k].total;})};});
+  var series=rows.map(function(L){return {name:L.short,color:L.color,dash:!!L.dash,dot:!!L.dot,values:runs.map(function(o){return o[L.k].total;})};});
   fsCfg={n:sizes.length,h:260,log:true,inset:0.07,dots:true,mark:cur<0?null:cur,series:series,
     xticks:sizes.map(function(sz,i){return {i:i,label:sz.label,em:i===cur};}),xlabel:"Typical file size",
     label:"Total cost over "+yrs(H)+" at each file size, by approach",
@@ -924,18 +951,17 @@ function renderFs(p,rows,H){
   legend($("fs-legend"),series);
   drawChart($("fs-chart"),fsCfg);
   var list=function(a){return a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];};
-  var under=function(k){var w=[];runs.forEach(function(o,i){if(o[k].total<o.cs.total) w.push(sizes[i].label);});return w;};
-  var x0=function(k){var r=runs[0][k].total/runs[0].cs.total;return r>=10?Math.round(r)+"×":r.toFixed(1)+"×";};
-  var c="CargoShip packs files into "+RATE.chunkMB+" MB archives, so its cost does not change with file size. Loose files pay per object: Intelligent-Tiering a monthly monitoring fee and no tiering at all under 128 KB; Deep Archive $0.05 per 1,000 uploads, 40 KB of metadata per file and $0.10 per 1,000 files restored. ";
-  c+="At "+sizes[0].label+", Intelligent-Tiering costs "+x0("it")+" and loose files in Deep Archive "+x0("da")+" as much as the archives. ";
-  var wi=under("it"), wd=under("da");
-  c+=wi.length?"Intelligent-Tiering costs less than the archives at "+list(wi)+". ":"Intelligent-Tiering costs more than the archives at every size. ";
-  c+=wd.length?"Loose files in Deep Archive cost less at "+list(wd)+", but every read waits up to 12 hours; the archives stay readable in milliseconds until a lifecycle rule moves them. ":"Loose files in Deep Archive cost more than the archives at every size. ";
+  var under=function(k,ref){var w=[];runs.forEach(function(o,i){if(o[k].total<o[ref].total) w.push(sizes[i].label);});return w;};
+  var x0=function(k,ref){var r=runs[0][k].total/runs[0][ref].total;return r>=10?Math.round(r)+"×":r.toFixed(1)+"×";};
+  var c="CargoShip packs files into "+RATE.chunkMB+" MB archives, so neither CargoShip line changes with file size. Loose files pay per object: Intelligent-Tiering a monthly monitoring fee and no tiering at all under 128 KB; Deep Archive $0.05 per 1,000 uploads, 40 KB of metadata per file, and $0.10 per 1,000 files restored plus a GET for each. ";
+  var wi=under("it","cs"), wd=under("da","csda");
+  c+="Readable in milliseconds: at "+sizes[0].label+", Intelligent-Tiering costs "+x0("it","cs")+" as much as the CargoShip archives in Instant Retrieval"+(wi.length?", and less at "+list(wi):", and more at every size")+". ";
+  c+="Restored in hours: at "+sizes[0].label+", loose files in Deep Archive cost "+x0("da","csda")+" as much as the CargoShip archives in Deep Archive"+(wd.length?", and less at "+list(wd)+", where a file is larger than a "+RATE.chunkMB+" MB chunk and needs fewer requests":", and more at every size")+". ";
   c+="Log scale. Pick a size on the chart, or with the file-size input, to update the rest of the page.";
   $("fs-cap").textContent=c;
   var th='<th>Approach</th>'+sizes.map(function(sz,i){return '<th class="r'+(i===cur?' cur':'')+'">'+esc(sz.label)+'</th>';}).join("");
   var tr=rows.filter(function(L){return L.k!=="naive";}).map(function(L){
-    return '<tr><td><span class="sw" style="background:'+L.color+'"></span>'+esc(L.short)+'</td>'+runs.map(function(o,i){return '<td class="r'+(i===cur?' cur':'')+'">'+money(o[L.k].total)+'</td>';}).join("")+'</tr>';
+    return '<tr><td><span class="sw" style="background:'+fillOf(L)+'"></span>'+esc(L.short)+'</td>'+runs.map(function(o,i){return '<td class="r'+(i===cur?' cur':'')+'">'+money(o[L.k].total)+'</td>';}).join("")+'</tr>';
   }).join("");
   $("fs-table").innerHTML='<thead><tr>'+th+'</tr></thead><tbody>'+tr+'</tbody>';
 }
@@ -1049,7 +1075,7 @@ function renderRef(){
   var s3=[["S3 Standard (first 50 TB; $0.022 to 500 TB, $0.021 above)",RATE.std,"none","none"],["Intelligent-Tiering: Frequent",RATE.std,"none","none"],["Intelligent-Tiering: Infrequent (30 days)",RATE.ia,"none","none"],["Intelligent-Tiering: Archive Instant (90 days)",RATE.aia,"none","none"],["Glacier Instant Retrieval",RATE.gir,"$"+RATE.girRet,"90 days"],["Glacier Deep Archive",RATE.da,"$"+RATE.daRet+" std, $"+RATE.daRetBulk+" bulk","180 days"],["Standard-IA (not modeled)",RATE.ia,"$"+RATE.iaRet,"30 days"],["One Zone-IA (not modeled)",RATE.zia,"$"+RATE.iaRet,"30 days"],["Glacier Flexible Retrieval (not modeled)",RATE.gfr,"$"+RATE.gfrRet+" std, $0 bulk","90 days"],["Express One Zone (not modeled)",RATE.xz,"$0.0006","none"]];
   $("s3-table").innerHTML='<thead><tr><th>Class or tier</th><th class="r">$/GB-month</th><th class="r">1 TB for a year</th><th class="r">Retrieval/GB</th><th class="r">Minimum</th></tr></thead><tbody>'+s3.map(function(r){
     return '<tr><td>'+r[0]+'</td><td class="r">$'+r[1]+'</td><td class="r">'+yr(r[1])+'</td><td class="r">'+r[2]+'</td><td class="r">'+r[3]+'</td></tr>';
-  }).join("")+'<tr><td>Intelligent-Tiering monitoring</td><td class="r" colspan="4">$0.0025 per 1,000 objects a month</td></tr><tr><td>Requests</td><td class="r" colspan="4">$0.005 per 1,000 uploads (Standard, Intelligent-Tiering); $0.02 per 1,000 to Glacier Instant Retrieval; $0.05 per 1,000 uploads or lifecycle transitions to Deep Archive; $0.10 per 1,000 Deep Archive standard restore requests (S3 pricing page); $0.0004 per 1,000 GETs</td></tr><tr><td>Source</td><td class="r" colspan="4">AWS Price List, AmazonS3 and AmazonGlacier offers, us-east-1, published '+RATES_ASOF+'</td></tr></tbody>';
+  }).join("")+'<tr><td>Intelligent-Tiering monitoring</td><td class="r" colspan="4">$0.0025 per 1,000 objects a month</td></tr><tr><td>Requests</td><td class="r" colspan="4">$0.005 per 1,000 uploads (Standard, Intelligent-Tiering); $0.02 per 1,000 to Glacier Instant Retrieval; $0.05 per 1,000 uploads or lifecycle transitions to Deep Archive; $0.10 per 1,000 Deep Archive standard restore requests (S3 pricing page); $0.0004 per 1,000 GETs ($0.01 from Glacier Instant Retrieval)</td></tr><tr><td>Source</td><td class="r" colspan="4">AWS Price List, AmazonS3 and AmazonGlacier offers, us-east-1, published '+RATES_ASOF+'</td></tr></tbody>';
   $("ec2-table").innerHTML='<thead><tr><th>Resource</th><th class="r">On demand/hr</th><th class="r">Spot/hr</th><th class="r">Weight</th></tr></thead><tbody>'+RES.map(function(r){
     var f=function(v){return v==null?"none":"$"+(v<1?v.toFixed(4):v.toFixed(2));}, w=r.od/BASE;
     return '<tr><td>'+esc(r.name)+'</td><td class="r">'+f(r.od)+'</td><td class="r">'+f(r.spot)+'</td><td class="r">'+(w<10?w.toFixed(2):Math.round(w))+'</td></tr>';

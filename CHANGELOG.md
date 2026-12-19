@@ -6,6 +6,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-18
+
+### Added
+- Storage bill: "CargoShip archives in Glacier Deep Archive". The same compressed,
+  deduplicated 200 MB archives are uploaded straight to Deep Archive, with per-chunk
+  uploads, 40 KB of metadata per chunk, whole-chunk standard restores and the
+  180-day minimum. It is drawn in CargoShip's color, dotted in line charts and hatched
+  in bars and swatches.
+- Advanced: "Restored copy kept for" (default 7 days). Every Deep Archive restore now
+  pays for its temporary copy at the Standard rate.
+
+### Changed
+- Every approach now includes the remaining operations costs: GET requests on every
+  read (per object for loose files, per chunk for archives, $0.01 per 1,000 from
+  Instant Retrieval) and Deep Archive restore requests for archive chunks. The CargoShip
+  Instant Retrieval path also gains lifecycle transitions and 40 KB of metadata per
+  chunk in Deep Archive, and uploads its cold share at the Deep Archive request rate.
+- Cost table column renamed "Uploads and transitions".
+- The file-size caption compares like with like: Intelligent-Tiering against
+  CargoShip in Instant Retrieval, and loose files in Deep Archive against CargoShip in
+  Deep Archive.
+
+### Fixed
+- The CargoShip feature list said Deep Archive restores can use an expedited tier.
+  Deep Archive offers only standard (up to 12 hours) and bulk (up to 48 hours).
+
 ## [0.3.1] - 2026-12-16
 
 ### Changed
@@ -74,7 +100,8 @@ All notable changes to this project are documented here. The format follows
 - `pricing/refresh.py` to pull current S3 rates from the public AWS Price List.
 - Published on GitHub Pages.
 
-[Unreleased]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/scttfrdmn/lab-storage-cost-model/compare/v0.2.1...v0.2.2
